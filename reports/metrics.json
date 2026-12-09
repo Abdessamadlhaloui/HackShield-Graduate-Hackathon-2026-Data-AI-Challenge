@@ -1,0 +1,189 @@
+{
+  "git_commit": "0209b9e4236378977a51bbbd55dc120bc129a570",
+  "environment": {
+    "python_version": "3.11.6",
+    "os": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_count": 8
+  },
+  "cost": "local-only, no paid API",
+  "fraud_metrics_note": "Fraud precision, recall, F1, and probability calibration are intentionally NOT computed: only 12 synthetic cases exist (4 dev + 8 team-authored eval), fraud signals are uncalibrated heuristic indicators rather than real-world adjudicated fraud labels, and statistical metrics on synthetic micro-samples would be misleading.",
+  "dev_split": {
+    "sample_size": 4,
+    "timing_runs_per_case": 5,
+    "decision_accuracy": 1.0,
+    "routing_accuracy": 1.0,
+    "human_review_rate": 0.5,
+    "evidence_citation_validity": {
+      "valid": 42,
+      "total": 42,
+      "rate": 1.0
+    },
+    "clause_citation_validity": {
+      "valid": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "failure_rate": 0.0,
+    "failure_categories": {},
+    "extraction_field_accuracy": {
+      "estimate_amount_eur": "not measured (no ground-truth field annotations in expected-results.json)",
+      "quote_date": "not measured (no ground-truth field annotations in expected-results.json)"
+    },
+    "latency_per_claim_ms": {
+      "mean": 5.21,
+      "median": 5.331,
+      "p95": 7.485
+    },
+    "latency_per_stage_ms": {
+      "load_and_validate": {
+        "mean_ms": 2.743,
+        "median_ms": 3.026,
+        "p95_ms": 4.215
+      },
+      "form_extraction": {
+        "mean_ms": 0.047,
+        "median_ms": 0.041,
+        "p95_ms": 0.084
+      },
+      "document_extraction": {
+        "mean_ms": 0.168,
+        "median_ms": 0.192,
+        "p95_ms": 0.348
+      },
+      "image_extraction": {
+        "mean_ms": 0.266,
+        "median_ms": 0.293,
+        "p95_ms": 0.572
+      },
+      "policy_retrieval": {
+        "mean_ms": 0.55,
+        "median_ms": 0.502,
+        "p95_ms": 0.756
+      },
+      "consistency": {
+        "mean_ms": 0.043,
+        "median_ms": 0.043,
+        "p95_ms": 0.071
+      },
+      "fraud": {
+        "mean_ms": 0.022,
+        "median_ms": 0.015,
+        "p95_ms": 0.042
+      },
+      "evidence_store": {
+        "mean_ms": 1.283,
+        "median_ms": 1.239,
+        "p95_ms": 1.526
+      },
+      "arbitration": {
+        "mean_ms": 0.07,
+        "median_ms": 0.065,
+        "p95_ms": 0.096
+      },
+      "citation_validation": {
+        "mean_ms": 0.012,
+        "median_ms": 0.012,
+        "p95_ms": 0.018
+      },
+      "export_prep": {
+        "mean_ms": 0.008,
+        "median_ms": 0.007,
+        "p95_ms": 0.012
+      }
+    }
+  },
+  "eval_split": {
+    "sample_size": 8,
+    "timing_runs_per_case": 5,
+    "decision_accuracy": 1.0,
+    "routing_accuracy": 1.0,
+    "human_review_rate": 0.625,
+    "evidence_citation_validity": {
+      "valid": 90,
+      "total": 90,
+      "rate": 1.0
+    },
+    "clause_citation_validity": {
+      "valid": 13,
+      "total": 13,
+      "rate": 1.0
+    },
+    "failure_rate": 0.0,
+    "failure_categories": {},
+    "extraction_field_accuracy": {
+      "estimate_amount_eur": {
+        "matched": 7,
+        "total": 7,
+        "rate": 1.0
+      },
+      "quote_date": {
+        "matched": 7,
+        "total": 7,
+        "rate": 1.0
+      }
+    },
+    "latency_per_claim_ms": {
+      "mean": 5.119,
+      "median": 5.101,
+      "p95": 6.905
+    },
+    "latency_per_stage_ms": {
+      "load_and_validate": {
+        "mean_ms": 2.652,
+        "median_ms": 2.708,
+        "p95_ms": 3.801
+      },
+      "form_extraction": {
+        "mean_ms": 0.042,
+        "median_ms": 0.04,
+        "p95_ms": 0.066
+      },
+      "document_extraction": {
+        "mean_ms": 0.185,
+        "median_ms": 0.182,
+        "p95_ms": 0.334
+      },
+      "image_extraction": {
+        "mean_ms": 0.224,
+        "median_ms": 0.229,
+        "p95_ms": 0.368
+      },
+      "policy_retrieval": {
+        "mean_ms": 0.531,
+        "median_ms": 0.497,
+        "p95_ms": 0.68
+      },
+      "consistency": {
+        "mean_ms": 0.045,
+        "median_ms": 0.044,
+        "p95_ms": 0.085
+      },
+      "fraud": {
+        "mean_ms": 0.02,
+        "median_ms": 0.017,
+        "p95_ms": 0.032
+      },
+      "evidence_store": {
+        "mean_ms": 1.33,
+        "median_ms": 1.254,
+        "p95_ms": 1.886
+      },
+      "arbitration": {
+        "mean_ms": 0.071,
+        "median_ms": 0.067,
+        "p95_ms": 0.105
+      },
+      "citation_validation": {
+        "mean_ms": 0.013,
+        "median_ms": 0.012,
+        "p95_ms": 0.018
+      },
+      "export_prep": {
+        "mean_ms": 0.006,
+        "median_ms": 0.006,
+        "p95_ms": 0.009
+      }
+    }
+  }
+}

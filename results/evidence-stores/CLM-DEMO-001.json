@@ -1,0 +1,171 @@
+{
+  "claim_id": "CLM-DEMO-001",
+  "domain": "auto",
+  "evidences": [
+    {
+      "evidence_id": "ev-form-incident-date",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/date",
+      "claim": "La date du sinistre declaree est le 2026-11-17.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_date": "2026-11-17"
+      }
+    },
+    {
+      "evidence_id": "ev-form-incident-type",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/description",
+      "claim": "Sinistre declare de type 'collision': Choc lateral gauche lors d'une manoeuvre de stationnement.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_type": "collision",
+        "description": "Choc lateral gauche lors d'une manoeuvre de stationnement.",
+        "location": "Parking public - zone A"
+      }
+    },
+    {
+      "evidence_id": "ev-form-estimated-amount",
+      "source_type": "form",
+      "source_ref": "claim.json#/estimated_amount_eur",
+      "claim": "Le montant estime declare dans le formulaire est de 1850.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "amount_eur": 1850.0
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-coverage",
+      "source_type": "contract",
+      "source_ref": "POL-SYN-001#coverage",
+      "claim": "La police POL-SYN-001 couvre: dommages collision.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-SYN-001",
+        "product": "auto",
+        "coverage": [
+          "dommages collision"
+        ]
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-deductible",
+      "source_type": "contract",
+      "source_ref": "POL-SYN-001#deductible_eur",
+      "claim": "La franchise contractuelle de la police POL-SYN-001 est de 300.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-SYN-001",
+        "deductible_eur": 300.0
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-amount",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Montant total TTC",
+      "claim": "Le devis de reparation (repair-estimate.txt) indique un montant de 1850.00 EUR TTC.",
+      "confidence": 0.95,
+      "attributes": {
+        "amount_eur": 1850.0,
+        "raw_span": "Montant total TTC: 1850 EUR"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-date",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Date du devis",
+      "claim": "Le devis (repair-estimate.txt) est date du 2026-11-18.",
+      "confidence": 0.95,
+      "attributes": {
+        "quote_date": "2026-11-18",
+        "raw_span": "Date du devis: 2026-11-18"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-zones",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Zone",
+      "claim": "Le devis (repair-estimate.txt) mentionne les zones: aile avant gauche, portiere avant gauche.",
+      "confidence": 0.95,
+      "attributes": {
+        "zones": [
+          "aile avant gauche",
+          "portiere avant gauche"
+        ],
+        "raw_span": "Zone: aile avant gauche et portiere avant gauche"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-reference",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Reference",
+      "claim": "Reference du devis (repair-estimate.txt): DEV-001.",
+      "confidence": 0.95,
+      "attributes": {
+        "reference": "DEV-001",
+        "raw_span": "Reference: DEV-001"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-vehicle",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Vehicule",
+      "claim": "Vehicule indique sur le devis (repair-estimate.txt): modele fictif VC-01.",
+      "confidence": 0.95,
+      "attributes": {
+        "vehicle": "modele fictif VC-01",
+        "raw_span": "Vehicule: modele fictif VC-01"
+      }
+    },
+    {
+      "evidence_id": "ev-image-left-side",
+      "source_type": "image",
+      "source_ref": "damage-left-side.svg",
+      "claim": "L'image synthetique (damage-left-side.svg) indique un dommage sur la zone 'portiere avant gauche'.",
+      "confidence": 0.88,
+      "attributes": {
+        "zone": "portiere avant gauche",
+        "damaged": true,
+        "method": "synthetic SVG parsing (not computer vision)",
+        "quality": "synthetic_vector",
+        "limitations": "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
+      }
+    },
+    {
+      "evidence_id": "ev-image-front-bumper",
+      "source_type": "image",
+      "source_ref": "damage-front-bumper.svg",
+      "claim": "L'image synthetique (damage-front-bumper.svg) ne montre pas de dommage notable sur la zone 'pare-chocs avant'.",
+      "confidence": 0.86,
+      "attributes": {
+        "zone": "pare-chocs avant",
+        "damaged": false,
+        "method": "synthetic SVG parsing (not computer vision)",
+        "quality": "synthetic_vector",
+        "limitations": "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
+      }
+    },
+    {
+      "evidence_id": "ev-image-rear-view",
+      "source_type": "image",
+      "source_ref": "damage-rear-view.svg",
+      "claim": "L'image synthetique (damage-rear-view.svg) ne montre pas de dommage notable sur la zone 'arriere'.",
+      "confidence": 0.86,
+      "attributes": {
+        "zone": "arriere",
+        "damaged": false,
+        "method": "synthetic SVG parsing (not computer vision)",
+        "quality": "synthetic_vector",
+        "limitations": "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
+      }
+    }
+  ],
+  "fraud": {
+    "score": 0.0,
+    "signals": []
+  },
+  "consistency": {
+    "status": "consistent",
+    "issues": []
+  }
+}

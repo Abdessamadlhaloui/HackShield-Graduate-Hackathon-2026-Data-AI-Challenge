@@ -1,0 +1,141 @@
+{
+  "claim_id": "CLM-SYN-004",
+  "domain": "auto",
+  "evidences": [
+    {
+      "evidence_id": "ev-form-incident-date",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/date",
+      "claim": "La date du sinistre declaree est le 2026-11-28.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_date": "2026-11-28"
+      }
+    },
+    {
+      "evidence_id": "ev-form-incident-type",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/description",
+      "claim": "Sinistre declare de type 'mechanical_failure': Engine failure without a collision.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_type": "mechanical_failure",
+        "description": "Engine failure without a collision.",
+        "location": null
+      }
+    },
+    {
+      "evidence_id": "ev-form-estimated-amount",
+      "source_type": "form",
+      "source_ref": "claim.json#/estimated_amount_eur",
+      "claim": "Le montant estime declare dans le formulaire est de 3100.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "amount_eur": 3100.0
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-coverage",
+      "source_type": "contract",
+      "source_ref": "POL-SYN-AUTO-004#coverage",
+      "claim": "La police POL-SYN-AUTO-004 couvre: third_party_liability.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-SYN-AUTO-004",
+        "product": "auto-basic",
+        "coverage": [
+          "third_party_liability"
+        ]
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-deductible",
+      "source_type": "contract",
+      "source_ref": "POL-SYN-AUTO-004#deductible_eur",
+      "claim": "La franchise contractuelle de la police POL-SYN-AUTO-004 est de 0.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-SYN-AUTO-004",
+        "deductible_eur": 0.0
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-dates",
+      "source_type": "contract",
+      "source_ref": "POL-SYN-AUTO-004#effective_dates",
+      "claim": "La police POL-SYN-AUTO-004 est active du 2026-01-01 au 2026-12-31.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-SYN-AUTO-004",
+        "effective_from": "2026-01-01",
+        "effective_to": "2026-12-31"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-amount",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Montant total TTC",
+      "claim": "Le devis de reparation (repair-estimate.txt) indique un montant de 1850.00 EUR TTC.",
+      "confidence": 0.95,
+      "attributes": {
+        "amount_eur": 1850.0,
+        "raw_span": "Montant total TTC: 1850 EUR"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-date",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Date du devis",
+      "claim": "Le devis (repair-estimate.txt) est date du 2026-11-18.",
+      "confidence": 0.95,
+      "attributes": {
+        "quote_date": "2026-11-18",
+        "raw_span": "Date du devis: 2026-11-18"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-zones",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Zone",
+      "claim": "Le devis (repair-estimate.txt) mentionne les zones: aile avant gauche, portiere avant gauche.",
+      "confidence": 0.95,
+      "attributes": {
+        "zones": [
+          "aile avant gauche",
+          "portiere avant gauche"
+        ],
+        "raw_span": "Zone: aile avant gauche et portiere avant gauche"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-reference",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Reference",
+      "claim": "Reference du devis (repair-estimate.txt): DEV-001.",
+      "confidence": 0.95,
+      "attributes": {
+        "reference": "DEV-001",
+        "raw_span": "Reference: DEV-001"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-vehicle",
+      "source_type": "pdf",
+      "source_ref": "repair-estimate.txt#Vehicule",
+      "claim": "Vehicule indique sur le devis (repair-estimate.txt): modele fictif VC-01.",
+      "confidence": 0.95,
+      "attributes": {
+        "vehicle": "modele fictif VC-01",
+        "raw_span": "Vehicule: modele fictif VC-01"
+      }
+    }
+  ],
+  "fraud": {
+    "score": 0.0,
+    "signals": []
+  },
+  "consistency": {
+    "status": "consistent",
+    "issues": []
+  }
+}

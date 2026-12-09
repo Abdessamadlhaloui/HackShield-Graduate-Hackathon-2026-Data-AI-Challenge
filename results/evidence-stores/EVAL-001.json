@@ -1,0 +1,156 @@
+{
+  "claim_id": "EVAL-001",
+  "domain": "auto",
+  "evidences": [
+    {
+      "evidence_id": "ev-form-incident-date",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/date",
+      "claim": "La date du sinistre declaree est le 2026-09-10.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_date": "2026-09-10"
+      }
+    },
+    {
+      "evidence_id": "ev-form-incident-type",
+      "source_type": "form",
+      "source_ref": "claim.json#/incident/description",
+      "claim": "Sinistre declare de type 'collision': Lateral impact on left door while exiting parking space.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_type": "collision",
+        "description": "Lateral impact on left door while exiting parking space.",
+        "location": null
+      }
+    },
+    {
+      "evidence_id": "ev-form-estimated-amount",
+      "source_type": "form",
+      "source_ref": "claim.json#/estimated_amount_eur",
+      "claim": "Le montant estime declare dans le formulaire est de 2600.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "amount_eur": 2600.0
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-coverage",
+      "source_type": "contract",
+      "source_ref": "POL-EVAL-001#coverage",
+      "claim": "La police POL-EVAL-001 couvre: collision_damage, theft, glass.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-EVAL-001",
+        "product": "auto-premium",
+        "coverage": [
+          "collision_damage",
+          "theft",
+          "glass"
+        ]
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-deductible",
+      "source_type": "contract",
+      "source_ref": "POL-EVAL-001#deductible_eur",
+      "claim": "La franchise contractuelle de la police POL-EVAL-001 est de 400.00 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-EVAL-001",
+        "deductible_eur": 400.0
+      }
+    },
+    {
+      "evidence_id": "ev-contract-policy-dates",
+      "source_type": "contract",
+      "source_ref": "POL-EVAL-001#effective_dates",
+      "claim": "La police POL-EVAL-001 est active du 2026-01-01 au 2026-12-31.",
+      "confidence": 1.0,
+      "attributes": {
+        "policy_id": "POL-EVAL-001",
+        "effective_from": "2026-01-01",
+        "effective_to": "2026-12-31"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-amount",
+      "source_type": "pdf",
+      "source_ref": "estimate-eval-2600.txt#Montant total TTC",
+      "claim": "Le devis de reparation (estimate-eval-2600.txt) indique un montant de 2600.00 EUR TTC.",
+      "confidence": 0.95,
+      "attributes": {
+        "amount_eur": 2600.0,
+        "raw_span": "Montant total TTC: 2600 EUR"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-date",
+      "source_type": "pdf",
+      "source_ref": "estimate-eval-2600.txt#Date du devis",
+      "claim": "Le devis (estimate-eval-2600.txt) est date du 2026-09-11.",
+      "confidence": 0.95,
+      "attributes": {
+        "quote_date": "2026-09-11",
+        "raw_span": "Date du devis: 2026-09-11"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-zones",
+      "source_type": "pdf",
+      "source_ref": "estimate-eval-2600.txt#Zone",
+      "claim": "Le devis (estimate-eval-2600.txt) mentionne les zones: portiere avant gauche.",
+      "confidence": 0.95,
+      "attributes": {
+        "zones": [
+          "portiere avant gauche"
+        ],
+        "raw_span": "Zone: portiere avant gauche"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-reference",
+      "source_type": "pdf",
+      "source_ref": "estimate-eval-2600.txt#Reference",
+      "claim": "Reference du devis (estimate-eval-2600.txt): DEV-EVAL-001.",
+      "confidence": 0.95,
+      "attributes": {
+        "reference": "DEV-EVAL-001",
+        "raw_span": "Reference: DEV-EVAL-001"
+      }
+    },
+    {
+      "evidence_id": "ev-pdf-estimate-vehicle",
+      "source_type": "pdf",
+      "source_ref": "estimate-eval-2600.txt#Vehicule",
+      "claim": "Vehicule indique sur le devis (estimate-eval-2600.txt): modele fictif VC-02.",
+      "confidence": 0.95,
+      "attributes": {
+        "vehicle": "modele fictif VC-02",
+        "raw_span": "Vehicule: modele fictif VC-02"
+      }
+    },
+    {
+      "evidence_id": "ev-image-left-eval",
+      "source_type": "image",
+      "source_ref": "attachments/damage-left-eval.svg",
+      "claim": "L'image synthetique (damage-left-eval.svg) indique un dommage sur la zone 'portiere avant gauche'.",
+      "confidence": 0.88,
+      "attributes": {
+        "zone": "portiere avant gauche",
+        "damaged": true,
+        "method": "synthetic SVG parsing (not computer vision)",
+        "quality": "synthetic_vector",
+        "limitations": "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
+      }
+    }
+  ],
+  "fraud": {
+    "score": 0.0,
+    "signals": []
+  },
+  "consistency": {
+    "status": "consistent",
+    "issues": []
+  }
+}

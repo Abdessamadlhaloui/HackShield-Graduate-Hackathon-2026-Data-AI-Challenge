@@ -1,0 +1,120 @@
+[
+  {
+    "claim_id": "EVAL-001",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-09-10",
+      "type": "collision",
+      "description": "Lateral impact on left door while exiting parking space."
+    },
+    "estimated_amount_eur": 2600,
+    "attachments": [
+      "attachments/damage-left-eval.svg",
+      "attachments/estimate-eval-2600.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-002",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-09-15",
+      "type": "collision",
+      "description": "Rear bumper collision in slow urban traffic."
+    },
+    "estimated_amount_eur": 1450,
+    "attachments": [
+      "attachments/damage-rear-bumper.svg",
+      "attachments/estimate-eval-1450.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-003",
+    "policy_id": "POL-EVAL-002",
+    "incident": {
+      "date": "2026-09-20",
+      "type": "mechanical_failure",
+      "description": "Engine transmission failure without a collision."
+    },
+    "estimated_amount_eur": 2900,
+    "attachments": [
+      "attachments/estimate-eval-2900.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-004",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-10-01",
+      "type": "collision",
+      "description": "Rear impact reported; repair estimate not yet uploaded."
+    },
+    "estimated_amount_eur": 3200,
+    "attachments": [
+      "attachments/damage-rear-bumper.svg"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-005",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-10-05",
+      "type": "collision",
+      "description": "Rear bumper collision with high claimed repair cost."
+    },
+    "estimated_amount_eur": 6500,
+    "attachments": [
+      "attachments/damage-rear-bumper.svg",
+      "attachments/estimate-eval-oct06.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-006",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-10-10",
+      "type": "collision",
+      "description": "Rear bumper collision; attached quote predates incident."
+    },
+    "estimated_amount_eur": 1450,
+    "attachments": [
+      "attachments/damage-rear-bumper.svg",
+      "attachments/estimate-eval-predate.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-007",
+    "policy_id": "POL-EVAL-001",
+    "incident": {
+      "date": "2026-10-12",
+      "type": "collision",
+      "description": "Front bumper collision reported, but photo shows intact bumper."
+    },
+    "estimated_amount_eur": 1450,
+    "attachments": [
+      "attachments/damage-front-intact.svg",
+      "attachments/estimate-eval-oct13.txt"
+    ],
+    "reported_by": "policyholder"
+  },
+  {
+    "claim_id": "EVAL-008",
+    "policy_id": "POL-EVAL-003",
+    "incident": {
+      "date": "2026-10-20",
+      "type": "collision",
+      "description": "Rear bumper collision after policy expiration date."
+    },
+    "estimated_amount_eur": 1450,
+    "attachments": [
+      "attachments/damage-rear-bumper.svg",
+      "attachments/estimate-eval-oct21.txt"
+    ],
+    "reported_by": "policyholder"
+  }
+]

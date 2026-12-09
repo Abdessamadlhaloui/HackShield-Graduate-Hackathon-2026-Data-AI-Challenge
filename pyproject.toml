@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vericlaim"
+version = "0.1.0"
+description = "VeriClaim — Offline deterministic AI-assisted automobile insurance claim processing prototype (OfflineMinds, HackShield 2026)"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2,<3",
+    "jsonschema>=4,<5",
+    "pillow>=10,<12",
+    "pymupdf>=1.24,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7,<9",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

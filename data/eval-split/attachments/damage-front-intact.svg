@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <title>Vue avant synthetique sans dommage notable</title>
+  <desc>Pare-chocs avant intact sans dommage notable.</desc>
+  <rect x="100" y="150" width="200" height="100" fill="#edf4f1" stroke="#29443d" stroke-width="6"/>
+  <text x="40" y="60" font-size="24">Pare-chocs avant : aucun dommage notable</text>
+</svg>

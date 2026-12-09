@@ -1,0 +1,6 @@
+DOCUMENT SYNTHETIQUE - DEVIS DE REPARATION
+Reference: DEV-EVAL-003
+Vehicule: modele fictif VC-04
+Zone: moteur
+Montant total TTC: 2900 EUR
+Date du devis: 2026-09-21

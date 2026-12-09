@@ -1,0 +1,26 @@
+[
+  {
+    "policy_id": "POL-EVAL-001",
+    "product": "auto-premium",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "coverage": ["collision_damage", "theft", "glass"],
+    "deductible_eur": 400
+  },
+  {
+    "policy_id": "POL-EVAL-002",
+    "product": "auto-basic",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "coverage": ["third_party_liability"],
+    "deductible_eur": 0
+  },
+  {
+    "policy_id": "POL-EVAL-003",
+    "product": "auto-standard",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-06-30",
+    "coverage": ["collision_damage"],
+    "deductible_eur": 300
+  }
+]
