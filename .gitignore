@@ -18,6 +18,10 @@ data/vehide/*.zip
 *.pkl
 *.joblib
 *.log
+*.aux
+*.out
+*.toc
+*.synctex.gz
 Thumbs.db
 .DS_Store
 participants-github.csv

@@ -1,0 +1,4 @@
+Montant HT: 1541.67 EUR
+TVA 20%: 308.33 EUR
+Montant total TTC: 1850.00 EUR
+Date du devis: 2026-11-18

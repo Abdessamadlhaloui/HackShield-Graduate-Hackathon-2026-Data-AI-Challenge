@@ -1,5 +1,5 @@
 {
-  "git_commit": "0209b9e4236378977a51bbbd55dc120bc129a570",
+  "git_commit": "de364093360ccab09b8d05700a591e110ac9e3f9",
   "environment": {
     "python_version": "3.11.6",
     "os": "Windows-10-10.0.19045-SP0",
@@ -11,17 +11,17 @@
   "dev_split": {
     "sample_size": 4,
     "timing_runs_per_case": 5,
-    "decision_accuracy": 1.0,
-    "routing_accuracy": 1.0,
-    "human_review_rate": 0.5,
+    "decision_accuracy": 0.75,
+    "routing_accuracy": 0.5,
+    "human_review_rate": 0.75,
     "evidence_citation_validity": {
-      "valid": 42,
-      "total": 42,
+      "valid": 30,
+      "total": 30,
       "rate": 1.0
     },
     "clause_citation_validity": {
-      "valid": 6,
-      "total": 6,
+      "valid": 5,
+      "total": 5,
       "rate": 1.0
     },
     "failure_rate": 0.0,
@@ -31,65 +31,65 @@
       "quote_date": "not measured (no ground-truth field annotations in expected-results.json)"
     },
     "latency_per_claim_ms": {
-      "mean": 5.21,
-      "median": 5.331,
-      "p95": 7.485
+      "mean": 5.322,
+      "median": 4.756,
+      "p95": 7.963
     },
     "latency_per_stage_ms": {
       "load_and_validate": {
-        "mean_ms": 2.743,
-        "median_ms": 3.026,
-        "p95_ms": 4.215
+        "mean_ms": 2.889,
+        "median_ms": 2.575,
+        "p95_ms": 4.585
       },
       "form_extraction": {
-        "mean_ms": 0.047,
-        "median_ms": 0.041,
-        "p95_ms": 0.084
+        "mean_ms": 0.05,
+        "median_ms": 0.043,
+        "p95_ms": 0.086
       },
       "document_extraction": {
-        "mean_ms": 0.168,
-        "median_ms": 0.192,
-        "p95_ms": 0.348
+        "mean_ms": 0.17,
+        "median_ms": 0.175,
+        "p95_ms": 0.353
       },
       "image_extraction": {
         "mean_ms": 0.266,
-        "median_ms": 0.293,
-        "p95_ms": 0.572
+        "median_ms": 0.283,
+        "p95_ms": 0.589
       },
       "policy_retrieval": {
-        "mean_ms": 0.55,
-        "median_ms": 0.502,
-        "p95_ms": 0.756
+        "mean_ms": 0.572,
+        "median_ms": 0.53,
+        "p95_ms": 0.814
       },
       "consistency": {
-        "mean_ms": 0.043,
-        "median_ms": 0.043,
-        "p95_ms": 0.071
+        "mean_ms": 0.041,
+        "median_ms": 0.042,
+        "p95_ms": 0.058
       },
       "fraud": {
-        "mean_ms": 0.022,
-        "median_ms": 0.015,
-        "p95_ms": 0.042
+        "mean_ms": 0.02,
+        "median_ms": 0.017,
+        "p95_ms": 0.033
       },
       "evidence_store": {
-        "mean_ms": 1.283,
-        "median_ms": 1.239,
-        "p95_ms": 1.526
+        "mean_ms": 1.217,
+        "median_ms": 1.084,
+        "p95_ms": 1.86
       },
       "arbitration": {
-        "mean_ms": 0.07,
-        "median_ms": 0.065,
-        "p95_ms": 0.096
+        "mean_ms": 0.071,
+        "median_ms": 0.063,
+        "p95_ms": 0.104
       },
       "citation_validation": {
-        "mean_ms": 0.012,
-        "median_ms": 0.012,
-        "p95_ms": 0.018
+        "mean_ms": 0.018,
+        "median_ms": 0.01,
+        "p95_ms": 0.019
       },
       "export_prep": {
         "mean_ms": 0.008,
         "median_ms": 0.007,
-        "p95_ms": 0.012
+        "p95_ms": 0.011
       }
     }
   },
@@ -124,63 +124,63 @@
       }
     },
     "latency_per_claim_ms": {
-      "mean": 5.119,
-      "median": 5.101,
-      "p95": 6.905
+      "mean": 5.703,
+      "median": 5.868,
+      "p95": 6.78
     },
     "latency_per_stage_ms": {
       "load_and_validate": {
-        "mean_ms": 2.652,
-        "median_ms": 2.708,
-        "p95_ms": 3.801
+        "mean_ms": 2.839,
+        "median_ms": 2.921,
+        "p95_ms": 3.383
       },
       "form_extraction": {
-        "mean_ms": 0.042,
-        "median_ms": 0.04,
-        "p95_ms": 0.066
+        "mean_ms": 0.051,
+        "median_ms": 0.045,
+        "p95_ms": 0.072
       },
       "document_extraction": {
-        "mean_ms": 0.185,
-        "median_ms": 0.182,
-        "p95_ms": 0.334
+        "mean_ms": 0.239,
+        "median_ms": 0.24,
+        "p95_ms": 0.427
       },
       "image_extraction": {
-        "mean_ms": 0.224,
-        "median_ms": 0.229,
-        "p95_ms": 0.368
+        "mean_ms": 0.232,
+        "median_ms": 0.247,
+        "p95_ms": 0.362
       },
       "policy_retrieval": {
-        "mean_ms": 0.531,
-        "median_ms": 0.497,
-        "p95_ms": 0.68
+        "mean_ms": 0.577,
+        "median_ms": 0.558,
+        "p95_ms": 0.742
       },
       "consistency": {
-        "mean_ms": 0.045,
-        "median_ms": 0.044,
-        "p95_ms": 0.085
-      },
-      "fraud": {
-        "mean_ms": 0.02,
-        "median_ms": 0.017,
-        "p95_ms": 0.032
-      },
-      "evidence_store": {
-        "mean_ms": 1.33,
-        "median_ms": 1.254,
-        "p95_ms": 1.886
-      },
-      "arbitration": {
-        "mean_ms": 0.071,
-        "median_ms": 0.067,
+        "mean_ms": 0.064,
+        "median_ms": 0.064,
         "p95_ms": 0.105
       },
+      "fraud": {
+        "mean_ms": 0.022,
+        "median_ms": 0.018,
+        "p95_ms": 0.035
+      },
+      "evidence_store": {
+        "mean_ms": 1.58,
+        "median_ms": 1.441,
+        "p95_ms": 2.201
+      },
+      "arbitration": {
+        "mean_ms": 0.077,
+        "median_ms": 0.073,
+        "p95_ms": 0.102
+      },
       "citation_validation": {
-        "mean_ms": 0.013,
+        "mean_ms": 0.014,
         "median_ms": 0.012,
-        "p95_ms": 0.018
+        "p95_ms": 0.025
       },
       "export_prep": {
-        "mean_ms": 0.006,
+        "mean_ms": 0.007,
         "median_ms": 0.006,
         "p95_ms": 0.009
       }

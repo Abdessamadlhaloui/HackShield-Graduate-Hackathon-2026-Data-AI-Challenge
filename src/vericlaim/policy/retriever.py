@@ -45,7 +45,7 @@ def evaluate_policy_facts(
 
     inc_type = claim.incident_type.strip().lower()
     desc_lower = claim.incident_description.lower()
-    is_mechanical = inc_type == "mechanical_failure" or (
+    is_mechanical = inc_type in ("mechanical_failure", "panne_mecanique") or (
         "mechanical" in inc_type or ("engine failure" in desc_lower and "without a collision" in desc_lower)
     )
     excluded_reason: str | None = None
@@ -92,7 +92,11 @@ def retrieve_policy_clauses(
         re.findall(r"[a-z0-9_]{3,}", f"{incident_type} {incident_description}".lower())
     )
     inc_lower = incident_type.strip().lower()
-    is_collision_claim = inc_lower == "collision" or "collision" in incident_description.lower()
+    is_collision_claim = (
+        inc_lower in ("collision", "accrochage", "choc", "car_crash", "fender_bender")
+        or "collision" in incident_description.lower()
+        or "accrochage" in incident_description.lower()
+    )
 
     results: list[RetrievedClause] = []
     for clause in clauses:

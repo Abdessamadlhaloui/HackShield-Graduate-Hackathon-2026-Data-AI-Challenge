@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from vericlaim.errors import ErrorState, PipelineError
+from vericlaim.extractors.normalize import parse_amount_value, parse_flexible_iso_date
 from vericlaim.ingestion.validator import MAX_ATTACHMENT_BYTES, validate_claim
 from vericlaim.schemas import NormalizedClaim, NormalizedPolicy
 
@@ -15,10 +16,7 @@ from vericlaim.schemas import NormalizedClaim, NormalizedPolicy
 def _parse_optional_date(raw: Any) -> date | None:
     if not isinstance(raw, str) or not raw.strip():
         return None
-    try:
-        return date.fromisoformat(raw.strip())
-    except ValueError:
-        return None
+    return parse_flexible_iso_date(raw)
 
 
 def _load_policies_map(policies_path: Path) -> tuple[dict[str, NormalizedPolicy], list[PipelineError]]:
@@ -249,6 +247,13 @@ def load_claim(
         if "estimated_amount_eur" in incident
         else raw_claim.get("estimated_amount_eur")
     )
+    parsed_amount: float | None = None
+    if isinstance(raw_amount, (int, float)) and not isinstance(raw_amount, bool):
+        parsed_amount = float(raw_amount)
+    elif isinstance(raw_amount, str):
+        amt_obj = parse_amount_value(raw_amount)
+        if amt_obj is not None and amt_obj.currency == "EUR":
+            parsed_amount = amt_obj.amount
 
     normalized_claim = NormalizedClaim(
         claim_id=str(raw_claim["claim_id"]),
@@ -258,7 +263,7 @@ def load_claim(
         incident_type=str(incident.get("type", "collision")),
         incident_location=incident.get("location"),
         incident_description=str(incident.get("description", "")),
-        estimated_amount_eur=float(raw_amount) if raw_amount is not None else None,
+        estimated_amount_eur=parsed_amount,
         reported_by=str(raw_claim.get("reported_by", "policyholder")),
         policy_id=normalized_policy.policy_id if normalized_policy else raw_claim.get("policy_id"),
         policy=normalized_policy,

@@ -6,34 +6,29 @@ All document text is treated strictly as untrusted data.
 from __future__ import annotations
 
 import re
-from datetime import date
 from pathlib import Path
 
 import pymupdf  # PyMuPDF
 
 from vericlaim.errors import ErrorState, PipelineError
 from vericlaim.extractors.base import ExtractionResult
+from vericlaim.extractors.normalize import parse_amount_value, parse_date_value
 from vericlaim.schemas import AttachmentDescriptor, EvidenceItem
 
-# Exact labelled regex patterns (case-insensitive, line-anchored)
-_RE_AMOUNT = re.compile(
-    r"(?im)^\s*(?:montant\s+total\s+ttc|montant\s+ttc|total\s+ttc|montant)\s*:\s*([0-9]+(?:[.,\s][0-9]{1,3})*)\s*(?:eur|€)?\b"
+# TTC / Total / Amount-due labels (priority tier; horizontal whitespace only after ':')
+_RE_TTC_LABEL = re.compile(
+    r"(?im)^[ \t]*(?:montant\s+total\s+ttc|total\s+ttc|montant\s+ttc|grand\s+total|amount\s+due|net\s+[aà]\s+payer|total\s*\(eur\)|total)[ \t]*:[ \t]*([^\r\n]*)$"
+)
+# Pre-tax / HT / Subtotal labels (lower priority; must NOT be treated as TTC)
+_RE_HT_LABEL = re.compile(
+    r"(?im)^[ \t]*(?:montant\s+ht|total\s+ht|subtotal|sous-total|sous\s+total)[ \t]*:[ \t]*([^\r\n]*)$"
 )
 _RE_QUOTE_DATE = re.compile(
-    r"(?im)^\s*(?:date\s+du\s+devis|date\s+devis|date)\s*:\s*(\d{4}-\d{2}-\d{2})\b"
+    r"(?im)^[ \t]*(?:date\s+du\s+devis|date\s+devis|date)[ \t]*:[ \t]*([^\r\n]*)$"
 )
-_RE_REFERENCE = re.compile(r"(?im)^\s*(?:reference|référence|ref)\s*:\s*(.+?)\s*$")
-_RE_VEHICLE = re.compile(r"(?im)^\s*(?:vehicule|véhicule)\s*:\s*(.+?)\s*$")
-_RE_ZONES = re.compile(r"(?im)^\s*(?:zone|zones)\s*:\s*(.+?)\s*$")
-
-
-def _parse_amount(raw: str) -> float | None:
-    cleaned = raw.replace(" ", "").replace("\u00a0", "").replace(",", ".")
-    try:
-        val = float(cleaned)
-    except ValueError:
-        return None
-    return val if val >= 0 else None
+_RE_REFERENCE = re.compile(r"(?im)^[ \t]*(?:reference|référence|ref)[ \t]*:[ \t]*([^\r\n]*)$")
+_RE_VEHICLE = re.compile(r"(?im)^[ \t]*(?:vehicule|véhicule|vehicle)[ \t]*:[ \t]*([^\r\n]*)$")
+_RE_ZONES = re.compile(r"(?im)^[ \t]*(?:zone|zones)[ \t]*:[ \t]*([^\r\n]*)$")
 
 
 def _split_zones(raw_zone: str) -> list[str]:
@@ -107,12 +102,7 @@ def extract_document_evidences(
     attachment: AttachmentDescriptor,
     doc_index: int = 0,
 ) -> ExtractionResult:
-    """Extract structured repair-estimate evidence from a .txt or .pdf attachment.
-
-    Confidence scale:
-    - 0.95: exact labelled regex match (e.g. 'Montant total TTC: 1850 EUR')
-    - 0.70: inferred/fallback match (reserved when not exact labelled)
-    """
+    """Extract structured repair-estimate evidence from a .txt or .pdf attachment."""
     if attachment.status != "ok" or not attachment.resolved_path:
         return ExtractionResult(
             status="extraction_failed",
@@ -120,7 +110,7 @@ def extract_document_evidences(
         )
 
     file_path = Path(attachment.resolved_path)
-    if attachment.detected_modality == "pdf" or attachment.extension == ".pdf":
+    if attachment.detected_modality == "pdf" or attachment.extension.lower() == ".pdf":
         text, err = _read_pdf_attachment(file_path)
     else:
         text, err = _read_text_attachment(file_path)
@@ -137,44 +127,124 @@ def extract_document_evidences(
     prefix = "ev-pdf-estimate" if doc_index == 0 else f"ev-pdf-estimate-{doc_index + 1}"
     evidences: list[EvidenceItem] = []
     warnings: list[str] = list(attachment.warnings)
+    errors: list[PipelineError] = []
+    has_low_quality = False
 
-    if m_amount := _RE_AMOUNT.search(text):
-        amount_val = _parse_amount(m_amount.group(1))
-        if amount_val is not None:
-            evidences.append(
-                EvidenceItem(
-                    evidence_id=f"{prefix}-amount",
-                    source_type="pdf",
-                    source_ref=f"{filename}#Montant total TTC",
-                    claim=f"Le devis de reparation ({filename}) indique un montant de {amount_val:.2f} EUR TTC.",
-                    confidence=0.95,
-                    attributes={
-                        "amount_eur": amount_val,
-                        "raw_span": m_amount.group(0).strip(),
-                    },
+    # 1. Amount extraction with TTC label priority and conflict/currency guards
+    ttc_matches = list(_RE_TTC_LABEL.finditer(text))
+    ht_matches = list(_RE_HT_LABEL.finditer(text))
+
+    parsed_ttc: list[tuple[re.Match[str], Any]] = []
+    for m in ttc_matches:
+        parsed = parse_amount_value(m.group(1))
+        if parsed is not None:
+            parsed_ttc.append((m, parsed))
+        else:
+            has_low_quality = True
+            warnings.append(f"Unparseable or empty total amount in '{filename}': '{m.group(0).strip()}'.")
+
+    if parsed_ttc:
+        eur_items = [(m, p) for m, p in parsed_ttc if p.currency == "EUR" and p.amount is not None]
+        non_eur_items = [(m, p) for m, p in parsed_ttc if p.currency != "EUR"]
+
+        for _, p in non_eur_items:
+            has_low_quality = True
+            warnings.extend(p.warnings)
+
+        if eur_items:
+            distinct_vals = {round(float(p.amount), 2) for _, p in eur_items}
+            if len(distinct_vals) > 1:
+                # Conflicting totals: emit both as separate low-confidence evidence items
+                has_low_quality = True
+                warnings.append(
+                    f"Conflicting total amounts found in '{filename}': {sorted(distinct_vals)}."
                 )
+                for idx_c, (m, p) in enumerate(eur_items, start=1):
+                    evidences.append(
+                        EvidenceItem(
+                            evidence_id=f"{prefix}-amount-{idx_c}",
+                            source_type="pdf",
+                            source_ref=f"{filename}#Montant total TTC#{idx_c}",
+                            claim=f"Le devis ({filename}) contient un montant conflictuel #{idx_c}: {p.amount:.2f} EUR.",
+                            confidence=0.45,
+                            attributes={
+                                "amount_eur": p.amount,
+                                "currency": "EUR",
+                                "conflicting": True,
+                                "raw_span": m.group(0).strip(),
+                            },
+                        )
+                    )
+            else:
+                m, p = eur_items[0]
+                warnings.extend(p.warnings)
+                if p.confidence < 0.70:
+                    has_low_quality = True
+                evidences.append(
+                    EvidenceItem(
+                        evidence_id=f"{prefix}-amount",
+                        source_type="pdf",
+                        source_ref=f"{filename}#Montant total TTC",
+                        claim=f"Le devis de reparation ({filename}) indique un montant de {p.amount:.2f} EUR TTC.",
+                        confidence=p.confidence,
+                        attributes={
+                            "amount_eur": p.amount,
+                            "currency": "EUR",
+                            "raw_span": m.group(0).strip(),
+                        },
+                    )
+                )
+    elif ht_matches:
+        has_low_quality = True
+        msg = f"only pre-tax amount found in '{filename}'; TTC total missing."
+        warnings.append(msg)
+        errors.append(
+            PipelineError(
+                code=ErrorState.LOW_QUALITY,
+                stage="document_extractor",
+                message=msg,
+                details={"path": attachment.path},
             )
+        )
 
+    # 2. Quote date extraction (supports ISO, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, FR/EN months, ambiguous slash)
     if m_date := _RE_QUOTE_DATE.search(text):
-        raw_date = m_date.group(1).strip()
-        try:
-            iso_date = date.fromisoformat(raw_date).isoformat()
-            evidences.append(
-                EvidenceItem(
-                    evidence_id=f"{prefix}-date",
-                    source_type="pdf",
-                    source_ref=f"{filename}#Date du devis",
-                    claim=f"Le devis ({filename}) est date du {iso_date}.",
-                    confidence=0.95,
-                    attributes={
-                        "quote_date": iso_date,
-                        "raw_span": m_date.group(0).strip(),
-                    },
+        parsed_dt = parse_date_value(m_date.group(1))
+        if parsed_dt is not None:
+            warnings.extend(parsed_dt.warnings)
+            if parsed_dt.ambiguous:
+                has_low_quality = True
+                evidences.append(
+                    EvidenceItem(
+                        evidence_id=f"{prefix}-date",
+                        source_type="pdf",
+                        source_ref=f"{filename}#Date du devis",
+                        claim=f"La date du devis ({filename}) est ambigue ('{m_date.group(1).strip()}').",
+                        confidence=parsed_dt.confidence,
+                        attributes={
+                            "ambiguous_date": m_date.group(1).strip(),
+                            "raw_span": m_date.group(0).strip(),
+                        },
+                    )
                 )
-            )
-        except ValueError:
-            warnings.append(f"Invalid quote date format in '{filename}': '{raw_date}'.")
+            elif parsed_dt.iso_date is not None:
+                evidences.append(
+                    EvidenceItem(
+                        evidence_id=f"{prefix}-date",
+                        source_type="pdf",
+                        source_ref=f"{filename}#Date du devis",
+                        claim=f"Le devis ({filename}) est date du {parsed_dt.iso_date}.",
+                        confidence=parsed_dt.confidence,
+                        attributes={
+                            "quote_date": parsed_dt.iso_date,
+                            "raw_span": m_date.group(0).strip(),
+                        },
+                    )
+                )
+        else:
+            warnings.append(f"Unrecognized quote date format in '{filename}': '{m_date.group(1).strip()}'.")
 
+    # 3. Zones, Reference, Vehicle
     if m_zones := _RE_ZONES.search(text):
         zones = _split_zones(m_zones.group(1))
         if zones:
@@ -185,57 +255,53 @@ def extract_document_evidences(
                     source_ref=f"{filename}#Zone",
                     claim=f"Le devis ({filename}) mentionne les zones: {', '.join(zones)}.",
                     confidence=0.95,
-                    attributes={
-                        "zones": zones,
-                        "raw_span": m_zones.group(0).strip(),
-                    },
+                    attributes={"zones": zones, "raw_span": m_zones.group(0).strip()},
                 )
             )
 
     if m_ref := _RE_REFERENCE.search(text):
         ref_val = m_ref.group(1).strip()
-        evidences.append(
-            EvidenceItem(
-                evidence_id=f"{prefix}-reference",
-                source_type="pdf",
-                source_ref=f"{filename}#Reference",
-                claim=f"Reference du devis ({filename}): {ref_val}.",
-                confidence=0.95,
-                attributes={
-                    "reference": ref_val,
-                    "raw_span": m_ref.group(0).strip(),
-                },
+        if ref_val:
+            evidences.append(
+                EvidenceItem(
+                    evidence_id=f"{prefix}-reference",
+                    source_type="pdf",
+                    source_ref=f"{filename}#Reference",
+                    claim=f"Reference du devis ({filename}): {ref_val}.",
+                    confidence=0.95,
+                    attributes={"reference": ref_val, "raw_span": m_ref.group(0).strip()},
+                )
             )
-        )
 
     if m_veh := _RE_VEHICLE.search(text):
         veh_val = m_veh.group(1).strip()
-        evidences.append(
-            EvidenceItem(
-                evidence_id=f"{prefix}-vehicle",
-                source_type="pdf",
-                source_ref=f"{filename}#Vehicule",
-                claim=f"Vehicule indique sur le devis ({filename}): {veh_val}.",
-                confidence=0.95,
-                attributes={
-                    "vehicle": veh_val,
-                    "raw_span": m_veh.group(0).strip(),
-                },
+        if veh_val:
+            evidences.append(
+                EvidenceItem(
+                    evidence_id=f"{prefix}-vehicle",
+                    source_type="pdf",
+                    source_ref=f"{filename}#Vehicule",
+                    claim=f"Vehicule indique sur le devis ({filename}): {veh_val}.",
+                    confidence=0.95,
+                    attributes={"vehicle": veh_val, "raw_span": m_veh.group(0).strip()},
+                )
             )
-        )
 
     if not evidences:
         err = PipelineError(
             code=ErrorState.LOW_QUALITY,
             stage="document_extractor",
-            message=f"No structured repair-estimate fields extracted from '{filename}'.",
+            message=warnings[-1] if warnings else f"No structured repair-estimate fields extracted from '{filename}'.",
             details={"path": attachment.path},
         )
+        if err not in errors:
+            errors.append(err)
         return ExtractionResult(
             status="low_quality",
             evidences=[],
-            warnings=warnings + [err.message],
-            errors=[err],
+            warnings=warnings,
+            errors=errors,
         )
 
-    return ExtractionResult(status="ok", evidences=evidences, warnings=warnings)
+    final_status = "low_quality" if has_low_quality else "ok"
+    return ExtractionResult(status=final_status, evidences=evidences, warnings=warnings, errors=errors)

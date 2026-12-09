@@ -1,0 +1,26 @@
+{
+  "claim_id": "ROB-D05",
+  "incident": {
+    "date": "2026-11-17",
+    "type": "collision",
+    "description": "Left door impact.",
+    "estimated_amount_eur": 1850
+  },
+  "policy": {
+    "policy_id": "POL-ROB-1",
+    "coverage": [
+      "collision_damage"
+    ],
+    "deductible_eur": 300
+  },
+  "attachments": [
+    {
+      "type": "pdf",
+      "path": "ESTIMATE.TXT"
+    },
+    {
+      "type": "image",
+      "path": "DAMAGE.SVG"
+    }
+  ]
+}

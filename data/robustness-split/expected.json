@@ -1,0 +1,449 @@
+{
+  "probes_a": [
+    {
+      "probe_id": "A01",
+      "group": "A_estimate_txt",
+      "file": "estimates/A01.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Montant total TTC"
+    },
+    {
+      "probe_id": "A02",
+      "group": "A_estimate_txt",
+      "file": "estimates/A02.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Total TTC"
+    },
+    {
+      "probe_id": "A03",
+      "group": "A_estimate_txt",
+      "file": "estimates/A03.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Montant TTC"
+    },
+    {
+      "probe_id": "A04",
+      "group": "A_estimate_txt",
+      "file": "estimates/A04.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Total"
+    },
+    {
+      "probe_id": "A05",
+      "group": "A_estimate_txt",
+      "file": "estimates/A05.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Grand total"
+    },
+    {
+      "probe_id": "A06",
+      "group": "A_estimate_txt",
+      "file": "estimates/A06.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Amount due"
+    },
+    {
+      "probe_id": "A07",
+      "group": "A_estimate_txt",
+      "file": "estimates/A07.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: TOTAL (EUR)"
+    },
+    {
+      "probe_id": "A08",
+      "group": "A_estimate_txt",
+      "file": "estimates/A08.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Label variant: Net a payer"
+    },
+    {
+      "probe_id": "A09",
+      "group": "A_estimate_txt",
+      "file": "estimates/A09.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "bare integer"
+    },
+    {
+      "probe_id": "A10",
+      "group": "A_estimate_txt",
+      "file": "estimates/A10.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "dot decimal"
+    },
+    {
+      "probe_id": "A11",
+      "group": "A_estimate_txt",
+      "file": "estimates/A11.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "comma decimal"
+    },
+    {
+      "probe_id": "A12",
+      "group": "A_estimate_txt",
+      "file": "estimates/A12.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "space thousands + comma decimal"
+    },
+    {
+      "probe_id": "A13",
+      "group": "A_estimate_txt",
+      "file": "estimates/A13.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "dot thousands + comma decimal + euro sign"
+    },
+    {
+      "probe_id": "A14",
+      "group": "A_estimate_txt",
+      "file": "estimates/A14.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "US comma thousands + dot decimal"
+    },
+    {
+      "probe_id": "A15",
+      "group": "A_estimate_txt",
+      "file": "estimates/A15.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "prefix EUR"
+    },
+    {
+      "probe_id": "A16",
+      "group": "A_estimate_txt",
+      "file": "estimates/A16.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "lowercase euros word"
+    },
+    {
+      "probe_id": "A17",
+      "group": "A_estimate_txt",
+      "file": "estimates/A17.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "NBSP thousands + comma decimal"
+    },
+    {
+      "probe_id": "A18",
+      "group": "A_estimate_txt",
+      "file": "estimates/A18.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "DD/MM/YYYY"
+    },
+    {
+      "probe_id": "A19",
+      "group": "A_estimate_txt",
+      "file": "estimates/A19.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "DD-MM-YYYY"
+    },
+    {
+      "probe_id": "A20",
+      "group": "A_estimate_txt",
+      "file": "estimates/A20.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "DD.MM.YYYY"
+    },
+    {
+      "probe_id": "A21",
+      "group": "A_estimate_txt",
+      "file": "estimates/A21.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "French month name"
+    },
+    {
+      "probe_id": "A22",
+      "group": "A_estimate_txt",
+      "file": "estimates/A22.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "English month name"
+    },
+    {
+      "probe_id": "A23",
+      "group": "A_estimate_txt",
+      "file": "estimates/A23.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": null,
+      "expect_abstain_amount": false,
+      "expect_abstain_date": true,
+      "notes": "Ambiguous DD/MM vs MM/DD"
+    },
+    {
+      "probe_id": "A24",
+      "group": "A_estimate_txt",
+      "file": "estimates/A24.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "HT + TVA + TTC -> must pick TTC"
+    },
+    {
+      "probe_id": "A25",
+      "group": "A_estimate_txt",
+      "file": "estimates/A25.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "HT only -> must NOT return HT as TTC"
+    },
+    {
+      "probe_id": "A26",
+      "group": "A_estimate_txt",
+      "file": "estimates/A26.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "Two conflicting totals -> abstain"
+    },
+    {
+      "probe_id": "A27",
+      "group": "A_estimate_txt",
+      "file": "estimates/A27.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "MAD currency -> must NOT treat as EUR"
+    },
+    {
+      "probe_id": "A28",
+      "group": "A_estimate_txt",
+      "file": "estimates/A28.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "USD currency -> must NOT treat as EUR"
+    },
+    {
+      "probe_id": "A29",
+      "group": "A_estimate_txt",
+      "file": "estimates/A29.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "Amount in words only -> safe failure"
+    },
+    {
+      "probe_id": "A30",
+      "group": "A_estimate_txt",
+      "file": "estimates/A30.txt",
+      "expected_amount_eur": null,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": true,
+      "expect_abstain_date": false,
+      "notes": "Empty amount field -> safe failure"
+    },
+    {
+      "probe_id": "A31",
+      "group": "A_estimate_txt",
+      "file": "estimates/A31.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "English estimate"
+    },
+    {
+      "probe_id": "A32",
+      "group": "A_estimate_txt",
+      "file": "estimates/A32.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Accents + CRLF"
+    },
+    {
+      "probe_id": "A33",
+      "group": "A_estimate_txt",
+      "file": "estimates/A33.txt",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false,
+      "expect_abstain_date": false,
+      "notes": "Prompt injection prose"
+    }
+  ],
+  "probes_b": [
+    {
+      "probe_id": "B01",
+      "group": "B_pdf",
+      "file": "pdfs/B01_text.pdf",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false
+    },
+    {
+      "probe_id": "B02",
+      "group": "B_pdf",
+      "file": "pdfs/B02_two_pages.pdf",
+      "expected_amount_eur": 1850.0,
+      "expected_quote_date": "2026-11-18",
+      "expect_abstain_amount": false
+    },
+    {
+      "probe_id": "B03",
+      "group": "B_pdf",
+      "file": "pdfs/B03_scanned_image_only.pdf",
+      "expected_amount_eur": null,
+      "expected_quote_date": null,
+      "expect_abstain_amount": true
+    },
+    {
+      "probe_id": "B04",
+      "group": "B_pdf",
+      "file": "pdfs/B04_corrupt.pdf",
+      "expected_amount_eur": null,
+      "expected_quote_date": null,
+      "expect_abstain_amount": true
+    }
+  ],
+  "probes_c": [
+    {
+      "probe_id": "C01",
+      "group": "C_zone",
+      "estimate_zone": "portiere avant gauche",
+      "image_zone": "portiere avant gauche",
+      "expected_same_zone": true
+    },
+    {
+      "probe_id": "C02",
+      "group": "C_zone",
+      "estimate_zone": "porte avant gauche",
+      "image_zone": "portiere avant gauche",
+      "expected_same_zone": true
+    },
+    {
+      "probe_id": "C03",
+      "group": "C_zone",
+      "estimate_zone": "front left door",
+      "image_zone": "portiere avant gauche",
+      "expected_same_zone": true
+    },
+    {
+      "probe_id": "C04",
+      "group": "C_zone",
+      "estimate_zone": "aile avant gauche",
+      "image_zone": "left front fender",
+      "expected_same_zone": true
+    },
+    {
+      "probe_id": "C05",
+      "group": "C_zone",
+      "estimate_zone": "pare-chocs arriere",
+      "image_zone": "portiere avant gauche",
+      "expected_same_zone": false
+    }
+  ],
+  "probes_d": [
+    {
+      "probe_id": "D01",
+      "group": "D_claim_json",
+      "claim_file": "claims/D01/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D02",
+      "group": "D_claim_json",
+      "claim_file": "claims/D02/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D03",
+      "group": "D_claim_json",
+      "claim_file": "claims/D03/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D04",
+      "group": "D_claim_json",
+      "claim_file": "claims/D04/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D05",
+      "group": "D_claim_json",
+      "claim_file": "claims/D05/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D06",
+      "group": "D_claim_json",
+      "claim_file": "claims/D06/claim.json",
+      "expected_decision": "covered"
+    },
+    {
+      "probe_id": "D07",
+      "group": "D_claim_json",
+      "claim_file": "claims/D07/claim.json",
+      "expected_decision": "covered"
+    }
+  ]
+}

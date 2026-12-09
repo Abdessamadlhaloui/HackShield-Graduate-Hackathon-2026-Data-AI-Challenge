@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from vericlaim.errors import ErrorState, PipelineError
+from vericlaim.extractors.normalize import parse_amount_value, parse_flexible_iso_date
 from vericlaim.ingestion.classifier import ALLOWED_EXTENSIONS, classify_attachment
 from vericlaim.schemas import AttachmentDescriptor, NormalizedClaim, NormalizedPolicy
 
@@ -80,9 +81,7 @@ def validate_raw_claim_fields(
             )
         )
     else:
-        try:
-            date.fromisoformat(raw_date.strip())
-        except ValueError:
+        if parse_flexible_iso_date(raw_date) is None:
             errors.append(
                 PipelineError(
                     code=ErrorState.INVALID_INPUT,
@@ -98,7 +97,15 @@ def validate_raw_claim_fields(
         if "estimated_amount_eur" in incident
         else raw_claim.get("estimated_amount_eur")
     )
-    if raw_amount is None or isinstance(raw_amount, bool) or not isinstance(raw_amount, (int, float)):
+    parsed_num: float | None = None
+    if isinstance(raw_amount, (int, float)) and not isinstance(raw_amount, bool):
+        parsed_num = float(raw_amount)
+    elif isinstance(raw_amount, str):
+        parsed_amt = parse_amount_value(raw_amount)
+        if parsed_amt is not None and parsed_amt.currency == "EUR":
+            parsed_num = parsed_amt.amount
+
+    if parsed_num is None:
         errors.append(
             PipelineError(
                 code=ErrorState.INVALID_INPUT,
@@ -107,7 +114,7 @@ def validate_raw_claim_fields(
                 details={"field": "estimated_amount_eur", "value": raw_amount},
             )
         )
-    elif float(raw_amount) < 0:
+    elif parsed_num < 0:
         errors.append(
             PipelineError(
                 code=ErrorState.INVALID_INPUT,

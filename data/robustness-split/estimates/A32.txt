@@ -1,0 +1,4 @@
+Véhicule: Modèle VC-01
+Zone: portière avant gauche
+Montant total TTC: 1850,00 €
+Date du devis: 18/11/2026

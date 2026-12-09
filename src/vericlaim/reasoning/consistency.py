@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from vericlaim.config import VeriClaimConfig
+from vericlaim.extractors.normalize import zones_match
 from vericlaim.schemas import (
     AttachmentDescriptor,
     ConsistencyIssue,
@@ -190,7 +191,22 @@ def audit_consistency(
         if form_date_ev is not None and est_date_ev is not None:
             inc_str = form_date_ev.attributes.get("incident_date")
             quote_str = est_date_ev.attributes.get("quote_date")
-            if isinstance(inc_str, str) and isinstance(quote_str, str):
+            ambig_str = est_date_ev.attributes.get("ambiguous_date")
+            if isinstance(ambig_str, str) and ambig_str:
+                issues.append(
+                    ConsistencyIssue(
+                        issue_id="ambiguous-quote-date",
+                        field="quote_date",
+                        evidence_ids=[est_date_ev.evidence_id],
+                        values={"ambiguous_date": ambig_str},
+                        comparison_rule="quote_date_must_be_unambiguous",
+                        severity="medium",
+                        kind="low_confidence",
+                        handling_recommendation="Route to human_review; ambiguous slash date cannot be verified.",
+                        message=f"Quote date '{ambig_str}' is ambiguous (DD/MM vs MM/DD).",
+                    )
+                )
+            elif isinstance(inc_str, str) and isinstance(quote_str, str):
                 inc_dt = date.fromisoformat(inc_str)
                 quote_dt = date.fromisoformat(quote_str)
                 if quote_dt < inc_dt:
@@ -249,23 +265,38 @@ def audit_consistency(
                     )
                 )
             elif est_zones_ev is not None:
-                est_zones = [str(z).lower() for z in est_zones_ev.attributes.get("zones", [])]
-                img_zones = [str(ev.attributes.get("zone", "")).lower() for ev in damaged_imgs]
-                overlap = any(iz and any(iz in ez or ez in iz for ez in est_zones) for iz in img_zones)
-                if est_zones and not overlap:
-                    issues.append(
-                        ConsistencyIssue(
-                            issue_id="damage-zone-mismatch",
-                            field="damage_zone",
-                            evidence_ids=[est_zones_ev.evidence_id] + [ev.evidence_id for ev in damaged_imgs],
-                            values={"estimate_zones": est_zones, "image_zones": img_zones},
-                            comparison_rule="damaged_image_zone_matches_estimate_zone",
-                            severity="high",
-                            kind="material_contradiction",
-                            handling_recommendation="Route to fraud_review / human_review (C-04).",
-                            message=f"Image damage zone(s) {img_zones} do not match estimate zone(s) {est_zones}.",
+                est_zones = [str(z) for z in est_zones_ev.attributes.get("zones", [])]
+                img_zones = [str(ev.attributes.get("zone", "")) for ev in damaged_imgs]
+                if est_zones:
+                    match_res = zones_match(est_zones, img_zones)
+                    if match_res == "mismatch":
+                        issues.append(
+                            ConsistencyIssue(
+                                issue_id="damage-zone-mismatch",
+                                field="damage_zone",
+                                evidence_ids=[est_zones_ev.evidence_id] + [ev.evidence_id for ev in damaged_imgs],
+                                values={"estimate_zones": est_zones, "image_zones": img_zones},
+                                comparison_rule="damaged_image_zone_matches_estimate_zone",
+                                severity="high",
+                                kind="material_contradiction",
+                                handling_recommendation="Route to fraud_review / human_review (C-04).",
+                                message=f"Image damage zone(s) {img_zones} do not match estimate zone(s) {est_zones}.",
+                            )
                         )
-                    )
+                    elif match_res == "unknown":
+                        issues.append(
+                            ConsistencyIssue(
+                                issue_id="unknown-zone-wording",
+                                field="damage_zone",
+                                evidence_ids=[est_zones_ev.evidence_id] + [ev.evidence_id for ev in damaged_imgs],
+                                values={"estimate_zones": est_zones, "image_zones": img_zones},
+                                comparison_rule="zone_wording_recognized",
+                                severity="medium",
+                                kind="low_confidence",
+                                handling_recommendation="Route to human_review; unrecognized zone wording.",
+                                message=f"Could not normalize zone wording for comparison: {est_zones} vs {img_zones}.",
+                            )
+                        )
 
     # 6. Coverage type vs incident type check (informational when excluded)
     if policy_facts.is_excluded_cause and form_type_ev is not None and policy_cov_ev is not None:

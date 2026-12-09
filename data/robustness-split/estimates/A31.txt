@@ -1,0 +1,5 @@
+Repair Estimate
+Vehicle: Sedan X
+Zone: front left door
+Grand total: 1850.00 EUR
+Date: 2026-11-18

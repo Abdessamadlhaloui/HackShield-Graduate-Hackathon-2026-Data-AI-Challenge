@@ -60,17 +60,6 @@
       }
     },
     {
-      "evidence_id": "ev-pdf-estimate-amount",
-      "source_type": "pdf",
-      "source_ref": "repair-estimate.txt#Montant total TTC",
-      "claim": "Le devis de reparation (repair-estimate.txt) indique un montant de 1850.00 EUR TTC.",
-      "confidence": 0.95,
-      "attributes": {
-        "amount_eur": 1850.0,
-        "raw_span": "Montant total TTC: 1850 EUR"
-      }
-    },
-    {
       "evidence_id": "ev-pdf-estimate-date",
       "source_type": "pdf",
       "source_ref": "repair-estimate.txt#Date du devis",
@@ -79,42 +68,6 @@
       "attributes": {
         "quote_date": "2026-11-18",
         "raw_span": "Date du devis: 2026-11-18"
-      }
-    },
-    {
-      "evidence_id": "ev-pdf-estimate-zones",
-      "source_type": "pdf",
-      "source_ref": "repair-estimate.txt#Zone",
-      "claim": "Le devis (repair-estimate.txt) mentionne les zones: aile avant gauche, portiere avant gauche.",
-      "confidence": 0.95,
-      "attributes": {
-        "zones": [
-          "aile avant gauche",
-          "portiere avant gauche"
-        ],
-        "raw_span": "Zone: aile avant gauche et portiere avant gauche"
-      }
-    },
-    {
-      "evidence_id": "ev-pdf-estimate-reference",
-      "source_type": "pdf",
-      "source_ref": "repair-estimate.txt#Reference",
-      "claim": "Reference du devis (repair-estimate.txt): DEV-001.",
-      "confidence": 0.95,
-      "attributes": {
-        "reference": "DEV-001",
-        "raw_span": "Reference: DEV-001"
-      }
-    },
-    {
-      "evidence_id": "ev-pdf-estimate-vehicle",
-      "source_type": "pdf",
-      "source_ref": "repair-estimate.txt#Vehicule",
-      "claim": "Vehicule indique sur le devis (repair-estimate.txt): modele fictif VC-01.",
-      "confidence": 0.95,
-      "attributes": {
-        "vehicle": "modele fictif VC-01",
-        "raw_span": "Vehicule: modele fictif VC-01"
       }
     },
     {
@@ -165,7 +118,9 @@
     "signals": []
   },
   "consistency": {
-    "status": "consistent",
-    "issues": []
+    "status": "ambiguous",
+    "issues": [
+      "Claimed repair amount has no supporting repair estimate document."
+    ]
   }
 }
