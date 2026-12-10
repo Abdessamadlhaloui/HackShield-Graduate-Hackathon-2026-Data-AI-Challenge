@@ -88,20 +88,6 @@ def _get(mapping: Any, *keys: str, default: str = "not measured") -> Any:
     return cur
 
 
-def _get_short_git_commit(repo_root: Path) -> str:
-    try:
-        out = subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=repo_root,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            timeout=10,
-        ).strip()
-        return out or "unknown"
-    except Exception:
-        return "unknown"
-
-
 def _run_pytest_count(repo_root: Path) -> str:
     """Run `pytest -q` via subprocess and parse the real passed test count."""
     try:
@@ -147,6 +133,49 @@ def _parse_requirements_table(req_map_path: Path) -> list[dict[str, str]]:
     return rows
 
 
+_TASK_LABEL = re.compile(
+    r"\s*\((?:Task\s+)?F\d+(?:\s*[–-]\s*F\d+)?\)|\bTask\s+F\d+\b",
+)
+
+
+def _plain_requirement(req_id: str, requirement: str) -> str:
+    """Drop internal task labels; REQ-028 uses the submission wording."""
+    if req_id == "REQ-028":
+        return "Separate evaluation splits (team-authored, not independent)"
+    return _TASK_LABEL.sub("", requirement).strip()
+
+
+def _count_pytest_functions(path: Path) -> str:
+    """Count ``def test_`` functions in a pytest module."""
+    if not path.is_file():
+        print(f"WARNING: Missing {path}", file=sys.stderr)
+        return "not measured"
+    text = path.read_text(encoding="utf-8")
+    return str(len(re.findall(r"(?m)^def test_", text)))
+
+
+def _expected_abstentions_counted_correct(rob_after: Any) -> str:
+    """CORRECT probes whose expected amount or date is null in the after JSON.
+
+    ``results/robustness-after.json`` records an expected abstention as a null
+    ``expected_amount_eur`` or ``expected_quote_date``. Those matches are
+    classified CORRECT, not SAFE_ABSTAIN.
+    """
+    probes = rob_after.get("probes") if isinstance(rob_after, dict) else None
+    if not isinstance(probes, list):
+        print("WARNING: Missing robustness probes for expected-abstention count", file=sys.stderr)
+        return "not measured"
+    count = 0
+    for probe in probes:
+        if not isinstance(probe, dict) or probe.get("outcome") != "CORRECT":
+            continue
+        amount_abstain = "expected_amount_eur" in probe and probe.get("expected_amount_eur") is None
+        date_abstain = "expected_quote_date" in probe and probe.get("expected_quote_date") is None
+        if amount_abstain or date_abstain:
+            count += 1
+    return str(count)
+
+
 def _find_pdflatex() -> Path | None:
     if _DEFAULT_PDFLATEX.is_file():
         return _DEFAULT_PDFLATEX
@@ -167,7 +196,11 @@ def build_latex_source(repo_root: Path) -> str:
     )
     req_rows = _parse_requirements_table(repo_root / "docs" / "requirements_map.md")
     pytest_summary = _run_pytest_count(repo_root)
-    short_commit = tex_escape(_get_short_git_commit(repo_root))
+    pert_scripted_n = (
+        str(len(perturb_results)) if isinstance(perturb_results, list) else "not measured"
+    )
+    pert_pytest_n = _count_pytest_functions(repo_root / "tests" / "test_perturbations.py")
+    rob_expected_abstain = _expected_abstentions_counted_correct(rob_after)
 
     py_ver = tex_escape(_get(metrics, "environment", "python_version"))
     os_name = tex_escape(_get(metrics, "environment", "os"))
@@ -232,7 +265,7 @@ def build_latex_source(repo_root: Path) -> str:
     for r in req_rows:
         req_rows_tex.append(
             f"{tex_escape(r['id'])} & "
-            f"{tex_format_inline_code(r['requirement'])} & "
+            f"{tex_format_inline_code(_plain_requirement(r['id'], r['requirement']))} & "
             f"{tex_breakable_code(r['implementation'])} & "
             f"{tex_breakable_code(r['test'])} & "
             f"{tex_escape(r['status'])} \\\\"
@@ -329,7 +362,7 @@ def build_latex_source(repo_root: Path) -> str:
 \title{{\textbf{{VeriClaim — Offline Deterministic Automobile Claim Processing}}\\
 \large Technical Report — HackShield Graduate Hackathon 2026}}
 \author{{Team \textbf{{OfflineMinds}} — Branch \texttt{{BRANCH\_OfflineMinds}}}}
-\date{{December 2026 (Commit \texttt{{{short_commit}}})}}
+\date{{December 2026}}
 
 \begin{{document}}
 \maketitle
@@ -416,10 +449,10 @@ No machine-learning model was trained or fine-tuned. All logic is deterministic 
 \end{{itemize}}
 
 \section{{Modifications to the Starter Project}}
-Organizer starter files remain untouched (original \texttt{{README.md}} preserved verbatim in \texttt{{docs/organizer\_README.md}}). Added \texttt{{pyproject.toml}}, \texttt{{requirements.txt}}, \texttt{{contracts/decision-output.schema.json}}, \texttt{{src/vericlaim/}}, \texttt{{tests/}}, \texttt{{scripts/}}, \texttt{{docs/}}, \texttt{{data/eval-split/}}, \texttt{{data/robustness-split/}}, \texttt{{results/}}, and \texttt{{reports/}}.
+The starter \texttt{{README.md}} is replaced by the project README; all other organizer files are unchanged except \texttt{{.gitignore}} (extended). Added \texttt{{pyproject.toml}}, \texttt{{requirements.txt}}, \texttt{{contracts/decision-output.schema.json}}, \texttt{{src/vericlaim/}}, \texttt{{tests/}}, \texttt{{scripts/}}, \texttt{{docs/}}, \texttt{{data/eval-split/}}, \texttt{{data/robustness-split/}}, \texttt{{results/}}, and \texttt{{reports/}}.
 
 \section{{Test Cases and Experimental Protocol}}
-Automated verification was executed via \texttt{{pytest -q}}: \textbf{{{tex_escape(pytest_summary)}}}. The suite covers schema validation (\texttt{{evidence-store.schema.json}} and \texttt{{decision-output.schema.json}}), dual-format ingestion, document/image extraction, policy heading/accent variants, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{{test\_isolation.py}}), 8 perturbation scenarios, prompt-injection resistance, mixed batches, and {rob_tot} format-variation robustness probes targeting zero \texttt{{CONFIDENTLY\_WRONG}} outcomes. Timing benchmarks ran {dev_runs} passes per case plus a {scale_n}-claim scale run on \texttt{{{os_name}}} (\texttt{{Python {py_ver}}}, {cpu_count} CPUs).
+Automated verification was executed via \texttt{{pytest -q}}: \textbf{{{tex_escape(pytest_summary)}}}. The suite covers schema validation (\texttt{{evidence-store.schema.json}} and \texttt{{decision-output.schema.json}}), dual-format ingestion, document/image extraction, policy heading/accent variants, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{{test\_isolation.py}}), {tex_escape(pert_scripted_n)} scripted perturbation scenarios (\texttt{{results/perturbation-results.json}}) and {tex_escape(pert_pytest_n)} pytest perturbation tests (\texttt{{tests/test\_perturbations.py}}), prompt-injection resistance, mixed batches, and {rob_tot} format-variation robustness probes targeting zero \texttt{{CONFIDENTLY\_WRONG}} outcomes. Timing benchmarks ran {dev_runs} passes per case plus a {scale_n}-claim scale run on \texttt{{{os_name}}} (\texttt{{Python {py_ver}}}, {cpu_count} CPUs).
 
 \section{{Results and Metrics}}
 \begin{{table}}[ht]
@@ -451,10 +484,14 @@ Pipeline failure rate & {tex_escape(_get(dev, "failure_rate"))} & {tex_escape(_g
 {chr(10).join(rob_rows_tex)}
 \midrule
 \textbf{{TOTAL ({rob_tot} probes)}} & \textbf{{{rob_cor}}} & \textbf{{{rob_abs}}} & \textbf{{{rob_wrn}}} \\
+\midrule
+Expected abstentions counted as CORRECT & \multicolumn{{3}}{{l}}{{{tex_escape(rob_expected_abstain)}}} \\
 \bottomrule
 \end{{tabular}}
 \caption{{Format-variation robustness probe results (\texttt{{results/robustness-after.json}}).}}
 \end{{table}}
+
+These probes drove the F2 fixes; they are development data, not unseen data.
 
 \begin{{table}}[ht]
 \centering
@@ -505,7 +542,7 @@ The 4-case results ({dev_dec_acc} decision accuracy, {dev_hr} human-review rate)
 \end{{itemize}}
 
 \section{{Challenges and Future Work}}
-Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator isolated from raw files, preventing missing documents from inflating fraud scores, and fixing CRLF/newline regex bleed on empty estimate fields. Future work: Task F5 (optional vision observer) was not implemented—raster damage understanding, audio transcription, and independent external benchmarking remain future work.
+Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator isolated from raw files, preventing missing documents from inflating fraud scores, and fixing CRLF/newline regex bleed on empty estimate fields. Future work: optional vision observer not implemented. Raster damage understanding, audio transcription, and independent external benchmarking remain future work.
 
 \section{{Team Contributions}}
 \begin{{itemize}}
