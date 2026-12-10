@@ -1,75 +1,190 @@
-# VeriClaim Hackathon
+# VeriClaim — Team OfflineMinds (HackShield Graduate Hackathon 2026)
 
-VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
+Offline, deterministic, auditable automobile insurance claim triage prototype. Data & AI competition, branch `BRANCH_OfflineMinds`.
 
-Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
+## 1. Project Summary and What Works
 
-## Demarrage rapide
+**VeriClaim** ingests synthetic claim dossiers (JSON forms, `.txt`/`.pdf` repair estimates, `.svg`/raster damage images), extracts structured facts into a JSON-Schema-validated `EvidenceStore` (`contracts/evidence-store.schema.json`), retrieves applicable policy clauses (`C-01`..`C-05`), audits cross-modal consistency, computes an uncalibrated heuristic fraud risk score, and runs a **blind arbitrator** that consumes only the validated `EvidenceStore` and policy objects, never raw attachments.
 
-1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
-2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
-3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
-4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
-5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
-6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
-7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
-8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
+Working end-to-end capabilities:
+- Dual-format claim ingestion and validation (`data/sample-claim/`, `data/synthetic-dataset/`, `data/eval-split/`, `data/robustness-split/`), tolerating extra fields, ISO datetimes with timezone, string amounts and accented filenames, while blocking path traversal.
+- Deterministic form, `.txt`/PyMuPDF `.pdf` (TTC-over-HT priority, non-EUR currency guard, FR/EN/ambiguous-slash date parsing), safe `.svg` XML, and Pillow raster validation extractors.
+- Fail-closed `EvidenceStore` validation (`contracts/evidence-store.schema.json`), `ClaimDecision` validation (`contracts/decision-output.schema.json`), and strict `ev-*`/`C-*` citation verification.
+- Cross-modal consistency audit (FR/EN zone alias normalization), rule-based heuristic fraud scoring, blind arbitration, and draft decision letter generation.
+- `pytest` suite (`127 passed`), 49 format-variation robustness probes (`0 CONFIDENTLY_WRONG`), 200-claim scale benchmark, and a LaTeX technical report (`reports/OfflineMinds_Report.pdf`).
 
-## Travail demande aux equipes
+## 2. Requirements and Python Version
 
-Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.
+- **Tested environment:** Python 3.11.6, Windows 10 (10.0.19045), AMD64, 8 CPUs
+- **Minimum Python:** 3.10 (per `pyproject.toml`)
+- **Dependencies (`pyproject.toml` / `requirements.txt`):** `pydantic>=2,<3`, `jsonschema>=4,<5`, `pillow>=10,<12`, `pymupdf>=1.24,<2`, and `pytest>=7,<9` (`[dev]`)
+- **Optional, for compiling the PDF report only:** `pdflatex` (tested with MiKTeX 25.12)
 
-Le prototype doit au minimum :
+## 3. Installation
 
-- recevoir et valider un dossier de sinistre ;
-- analyser au moins deux modalites, par exemple formulaire + image ou formulaire + document ;
-- produire des conclusions structurees dans l'EvidenceStore ;
-- rechercher les clauses pertinentes du contrat et citer les preuves utilisees ;
-- calculer un score de risque de fraude avec des signaux explicables ;
-- prendre une decision ou orienter le dossier vers une revue humaine ;
-- gerer au moins un fichier manquant, une information contradictoire ou une sortie invalide ;
-- fournir une demonstration, des tests et des mesures ;
-- documenter les choix techniques, les limites, la latence et le cout estime.
+From a fresh clone on **Windows CMD**:
 
-Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
-
-## Dataset principal recommande
-
-Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
-
-Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
-
-Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
-
-
-
-## Principes non negociables
-
-- Les donnees de demonstration sont synthetiques : ne jamais deposer de donnees personnelles reelles.
-- L'arbitre ne lit que l'EvidenceStore, jamais les pieces brutes.
-- Toute affirmation de decision doit citer un `evidence_id` existant.
-- Une sortie invalide doit etre rejetee explicitement et rester observable.
-- Les secrets restent dans un fichier `.env` local et ne sont jamais commites.
-
-## Structure
-
-```text
-BRIEF.md                 Sujet et objectifs
-ARCHITECTURE.md          Architecture cible et flux de demo
-DATASETS.md              Donnees autorisees et regles de confidentialite
-EVALUATION.md            Mesures et grille de notation
-SUBMISSION.md            Checklist de rendu des equipes
-EVALUATOR_GUIDE.md       Procedure de notation commune
-contracts/               Contrats JSON de l'interface entre agents
-data/sample-claim/       Dossier synthetique de demonstration
-data/synthetic-dataset/  Cas, polices et contrat synthetiques
-data/vehide/             Instructions pour le dataset image principal
+```cmd
+git clone --branch BRANCH_OfflineMinds https://github.com/Abdessamadlhaloui/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge.git
+cd HackShield-Graduate-Hackathon-2026-Data-AI-Challenge
+python -m venv .venv
+.venv\Scripts\activate.bat
+pip install -e .[dev]
 ```
 
-## Services optionnels
+## 4. Environment Variables
 
-Une implementation locale est acceptable. Les services suivants sont facultatifs : un fournisseur LLM, Supabase pour la persistance et Langfuse pour la tracabilite. Les equipes doivent documenter leurs choix et les limites de leur prototype.
+No environment variable or `.env` file is required for the offline deterministic run. Names listed in `.env.example` (unused offline): `LLM_API_KEY`, `LLM_MODEL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`.
 
-## Licence des donnees
+## 5. One-Claim Run Command
 
-Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
+Starter sample claim (`CLM-DEMO-001`):
+
+```cmd
+python -m vericlaim.cli run-sample --output results\example-decision.json
+```
+
+One claim by ID:
+
+```cmd
+python -m vericlaim.cli run --claim data\synthetic-dataset\claims.json --claim-id CLM-SYN-001 --policies data\synthetic-dataset\policies.json --output results\cli-syn-001.json
+```
+
+## 6. Run the Four Synthetic Cases
+
+```cmd
+python -m vericlaim.cli run-all --dataset data\synthetic-dataset --output results\case-results.json
+```
+
+Comparison with the reference labels, evaluation and robustness probes:
+
+```cmd
+python scripts\run_cases.py
+python scripts\run_perturbations.py
+python scripts\run_robustness.py after
+python scripts\evaluate.py
+```
+
+Compile the PDF report (needs `pdflatex`; the logos and `arch.png` are in `reports\`; run twice for the table of contents):
+
+```cmd
+cd reports
+pdflatex -interaction=nonstopmode OfflineMinds_Report.tex
+pdflatex -interaction=nonstopmode OfflineMinds_Report.tex
+cd ..
+```
+
+## 7. Run Tests
+
+```cmd
+pytest -q
+```
+
+## 8. Output JSON Example
+
+Verbatim excerpt from `results/example-decision.json` (`CLM-SYN-001`, generated by `scripts/run_cases.py`):
+
+```json
+{
+  "claim_id": "CLM-SYN-001",
+  "decision": "covered",
+  "route": "automatic",
+  "needs_human_review": false,
+  "fraud_score": 0.0,
+  "fraud_band": "low",
+  "fraud_score_type": "heuristic_not_calibrated_probability",
+  "fraud_signals": [],
+  "eligible_amount_eur": 1550.0,
+  "citations": {
+    "evidence_ids": [
+      "ev-form-incident-date",
+      "ev-form-incident-type",
+      "ev-form-estimated-amount",
+      "ev-contract-policy-coverage",
+      "ev-contract-policy-deductible",
+      "ev-contract-policy-dates",
+      "ev-pdf-estimate-amount",
+      "ev-pdf-estimate-date",
+      "ev-pdf-estimate-zones",
+      "ev-pdf-estimate-reference",
+      "ev-pdf-estimate-vehicle",
+      "ev-image-left-side"
+    ],
+    "clause_ids": ["C-01", "C-05"],
+    "unrecognized_ids": []
+  },
+  "confidence": 0.9692,
+  "missing_information": [],
+  "limitations": [
+    "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
+  ]
+}
+```
+
+The full file also contains `explanation` and a French `draft_letter` (labelled as a draft).
+
+## 9. Architecture and Module Descriptions
+
+- `src/vericlaim/config.py`: optional `.env` loader (stdlib only), thresholds and uncalibrated fraud weights.
+- `src/vericlaim/errors.py`: `ErrorState` enum (8 states) and `PipelineError`.
+- `src/vericlaim/schemas.py`: Pydantic v2 contracts (`NormalizedClaim`, `EvidenceStore`, `ClaimDecision`, `PipelineResult`, ...).
+- `src/vericlaim/ingestion/`: `loader.py`, `validator.py`, `classifier.py`.
+- `src/vericlaim/extractors/`: `base.py`, `normalize.py`, `form_extractor.py`, `document_extractor.py`, `image_extractor.py`.
+- `src/vericlaim/evidence/`: `validator.py`, `store.py`, `citation_validator.py`.
+- `src/vericlaim/policy/`: `clause_loader.py`, `retriever.py`.
+- `src/vericlaim/reasoning/`: `consistency.py`, `coverage.py`.
+- `src/vericlaim/fraud/`: `signals.py`, `scorer.py`.
+- `src/vericlaim/decision/`: `arbitrator.py` (blind to raw attachments), `router.py`.
+- `src/vericlaim/reporting/`: `exporter.py`.
+- `src/vericlaim/orchestration/`: `pipeline.py`; CLI in `src/vericlaim/cli.py`.
+
+See [docs/architecture.md](docs/architecture.md) for the pipeline diagram and access boundaries.
+
+## 10. Metrics and Test Results
+
+Values copied from [reports/metrics.json](reports/metrics.json) (`cost = "local-only, no paid API"`, 5 timing runs per case):
+
+- **Development checks** (`data/synthetic-dataset/`, 4 cases):
+  - Decision accuracy `1.0`, routing accuracy `1.0`, human-review rate `0.5`
+  - Evidence citation validity `42/42`, clause citation validity `6/6`, failure rate `0.0`
+  - Latency per claim: mean `6.881 ms`, median `6.907 ms`, p95 `9.028 ms`
+- **Team-authored second development set** (`data/eval-split/`, 8 cases, written after the rules, not independent):
+  - Decision accuracy `1.0`, routing accuracy `1.0`, human-review rate `0.625`
+  - Evidence citation validity `90/90`, clause citation validity `13/13`
+  - Extraction accuracy: `estimate_amount_eur` `7/7`, `quote_date` `7/7`; failure rate `0.0`
+  - Latency per claim: mean `5.601 ms`, median `5.413 ms`, p95 `8.069 ms`
+- **Format-variation probes** (`data/robustness-split/`, 49 probes): `CORRECT = 49`, `SAFE_ABSTAIN = 0`, `CONFIDENTLY_WRONG = 0`. Probes whose expected outcome is a safe abstention count as CORRECT when the system abstains. These probes drove the extractor fixes, so they are development data, not unseen data.
+- **Scale test** (200 synthetic claims): 200/200 completed, mean `6.001 ms`, median `6.013 ms`, p95 `8.694 ms`, slowdown ratio (last 20 vs first 20) `0.812`.
+- **Fraud precision/recall/F1/calibration:** not computed (12 synthetic cases, uncalibrated heuristic scores).
+- **Tests:** `pytest -q` gives `127 passed`.
+
+### Robustness and Known Limitations
+
+- `CONFIDENTLY_WRONG` fell from `5` (`results/robustness-baseline.json`) to `0` (`results/robustness-after.json`).
+- Scanned image-only PDFs and raster photos return `low_quality` / `observation="uncertain"` and go to human review (no OCR or vision model).
+- Non-EUR currencies (MAD, USD) and pre-tax-only (HT) estimates abstain instead of guessing EUR totals.
+- Ambiguous slash dates (for example `03/04/2026`) and unknown vehicle-part wording fall back to `ambiguous` (human review).
+- All test sets are team-authored synthetic data, not an external benchmark.
+
+## 11. Known Limitations and Human-Review Behavior
+
+- **Image modality:** `.svg` parsing inspects synthetic XML labels and shapes (`"synthetic SVG parsing (not computer vision)"`). Raster `.png`/`.jpg` files are validated with Pillow only and return `observation="uncertain"`. No general damage recognition is claimed. See [docs/image_limitations.md](docs/image_limitations.md).
+- **Human-review triggers:** missing mandatory documents (`C-03`), uncertain raster images, ambiguous dates, non-EUR / HT-only / conflicting estimates, unknown coverage or zone wording, low confidence (`< 0.70`), material contradictions (`C-04`), invalid schema or citations (`schema_invalid` / `citation_invalid`). These give `decision="undetermined"` with route `human_review` or `fraud_review`.
+- **Fraud scores:** heuristic (`heuristic_not_calibrated_probability`). Missing documents add `0.0` and never imply fraud. A high score never denies coverage.
+- **Not implemented:** audio transcription and real-photo damage detection (VehiDE not used). See [docs/ethics.md](docs/ethics.md) and [docs/data_quality.md](docs/data_quality.md).
+
+## 12. Team
+
+**Team OfflineMinds**
+
+| Member | Email | Main responsibilities |
+|---|---|---|
+| Abdessamad Lahlaoui | abdessamad.lahlaoui@edu.uiz.ac.ma | Repository and Git workflow, ingestion and validation, EvidenceStore and citation validator, blind arbitrator and routing, orchestrator and CLI, test suite, report and submission |
+| Mustapha Id Abella | mustapha.idabella@edu.uiz.ac.ma | Document and image extractors, policy retrieval, consistency audit and fraud signals, evaluation and robustness sets, metrics and error analysis, ethics and data-quality documentation |
+
+## 13. Requirement-to-Evidence Map
+
+- Traceability matrix (`REQ-001`..`REQ-039`): [docs/requirements_map.md](docs/requirements_map.md)
+- Decisions and conflict resolutions: [docs/decisions.md](docs/decisions.md)
+- Threat and failure-mode table: [docs/threat_table.md](docs/threat_table.md)
+- Technical report: [reports/OfflineMinds_Report.pdf](reports/OfflineMinds_Report.pdf)
