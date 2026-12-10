@@ -154,6 +154,7 @@ class PolicyFacts(BaseModel):
     policy_id: str
     is_active_on_incident_date: bool | None = None
     has_collision_coverage: bool = False
+    has_unknown_coverage: bool = False
     is_excluded_cause: bool = False
     excluded_reason: str | None = None
     covered_perils: list[str] = Field(default_factory=list)

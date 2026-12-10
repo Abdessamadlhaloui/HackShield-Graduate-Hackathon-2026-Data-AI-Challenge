@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from vericlaim.policy.clause_loader import normalize_coverage_name
+from vericlaim.policy.clause_loader import COVERAGE_ALIAS_MAP, normalize_coverage_name
 from vericlaim.schemas import (
     NormalizedClaim,
     NormalizedPolicy,
@@ -28,8 +28,10 @@ def evaluate_policy_facts(
             notes=["No policy metadata available."],
         )
 
+    known_canonical = set(COVERAGE_ALIAS_MAP.values())
     normalized_coverages = [normalize_coverage_name(c) for c in policy.coverage]
     has_collision = "collision_damage" in normalized_coverages
+    has_unknown = any(cov not in known_canonical for cov in normalized_coverages)
     notes: list[str] = []
 
     is_active: bool | None = None
@@ -60,6 +62,7 @@ def evaluate_policy_facts(
         policy_id=policy.policy_id,
         is_active_on_incident_date=is_active,
         has_collision_coverage=has_collision,
+        has_unknown_coverage=has_unknown,
         is_excluded_cause=is_mechanical,
         excluded_reason=excluded_reason,
         covered_perils=normalized_coverages,

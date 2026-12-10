@@ -72,7 +72,7 @@ def _read_text_attachment(file_path: Path) -> tuple[str | None, PipelineError | 
             message=f"Text document '{file_path.name}' contains only whitespace.",
             details={"path": str(file_path)},
         )
-    return text, None
+    return text.replace("\r\n", "\n").replace("\r", "\n"), None
 
 
 def _read_pdf_attachment(file_path: Path) -> tuple[str | None, PipelineError | None]:
@@ -95,7 +95,7 @@ def _read_pdf_attachment(file_path: Path) -> tuple[str | None, PipelineError | N
             message=f"PDF '{file_path.name}' yielded empty text (possible scanned or blank PDF).",
             details={"path": str(file_path)},
         )
-    return text, None
+    return text.replace("\r\n", "\n").replace("\r", "\n"), None
 
 
 def extract_document_evidences(

@@ -1,15 +1,23 @@
 # VeriClaim Error Analysis
 
-- **Git commit:** `de364093360ccab09b8d05700a591e110ac9e3f9`
-- **Dev split (`CLM-SYN-001`..`004`):** decision accuracy = `0.75`, routing accuracy = `0.5`
-- **Eval split (`EVAL-001`..`008`, team-authored synthetic):** decision accuracy = `1.0`, routing accuracy = `1.0`
+- **Git commit:** `baa1ef254a2b90b56c87b00e08cbe3a13bf71a81`
+- **Development checks (`CLM-SYN-001`..`004`):** decision accuracy = `1.0`, routing accuracy = `1.0`
+- **Team-authored second dev set (`EVAL-001`..`008`):** decision accuracy = `1.0`, routing accuracy = `1.0`
+- **Robustness probes (`data/robustness-split/`):** `total=49`, `CORRECT=49`, `SAFE_ABSTAIN=0`, `CONFIDENTLY_WRONG=0`
+- **Scale test (`200` synthetic claims):** mean `6.001 ms`, median `6.013 ms`, p95 `8.694 ms`
 
-## Mismatches
+## Mismatches (Dev & Team-Authored Eval)
 
-- **[dev_split] CLM-SYN-001**: expected `covered`/`automatic` (clauses `['C-01', 'C-05']`), got `undetermined`/`human_review` (clauses `['C-03']`). Cause: Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side'] and clauses ['C-03'].
-- **[dev_split] CLM-SYN-003**: expected `undetermined`/`fraud_review` (clauses `['C-01', 'C-04']`), got `undetermined`/`human_review` (clauses `['C-01', 'C-04']`). Cause: Automated decision withheld (consistency=inconsistent, fraud_band=review). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].
+No mismatches observed across the 4 development cases or 8 team-authored eval cases.
+
+## Remaining Robustness Gaps & Causes
+
+- Scanned image-only PDFs (B03) and raster PNG/JPEG photos return low_quality / observation='uncertain' (needs_human_review) because no OCR or computer-vision model is configured.
+- Non-EUR currencies (MAD, USD) and pre-tax-only (HT) estimates abstain safely with low_quality rather than guessing EUR totals.
+- Ambiguous slash dates (e.g. 03/04/2026) and unrecognized vehicle-part wording fall back to ambiguous (human_review).
+- data/robustness-split/ is team-authored for format-variation testing, not an independent external benchmark.
 
 ## Scope & Limitations
 
-- `data/eval-split/` consists of team-authored synthetic cases created after rule development, not an independent real-world benchmark.
+- `data/eval-split/` and `data/robustness-split/` are team-authored synthetic cases, not independent external benchmarks.
 - Fraud precision/recall/F1 and calibration are not measured.

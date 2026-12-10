@@ -1,14 +1,14 @@
 {
   "total_probes": 49,
   "overall_counts": {
-    "CORRECT": 48,
-    "SAFE_ABSTAIN": 1,
+    "CORRECT": 49,
+    "SAFE_ABSTAIN": 0,
     "CONFIDENTLY_WRONG": 0
   },
   "counts_by_group": {
     "A_estimate_txt": {
-      "CORRECT": 32,
-      "SAFE_ABSTAIN": 1,
+      "CORRECT": 33,
+      "SAFE_ABSTAIN": 0,
       "CONFIDENTLY_WRONG": 0
     },
     "B_pdf": {
@@ -435,15 +435,15 @@
     {
       "probe_id": "A32",
       "group": "A_estimate_txt",
-      "outcome": "SAFE_ABSTAIN",
-      "status": "low_quality",
-      "extracted_amount_eur": null,
-      "amount_confidence": 0.0,
-      "extracted_quote_date": null,
-      "date_confidence": 0.0,
+      "outcome": "CORRECT",
+      "status": "ok",
+      "extracted_amount_eur": 1850.0,
+      "amount_confidence": 0.95,
+      "extracted_quote_date": "2026-11-18",
+      "date_confidence": 0.92,
       "expected_amount_eur": 1850.0,
       "expected_quote_date": "2026-11-18",
-      "cause": "Amount missing/abstained (status=low_quality); expected 1850.0.; Date missing/abstained; expected '2026-11-18'."
+      "cause": "Matched expected extraction/abstention."
     },
     {
       "probe_id": "A33",

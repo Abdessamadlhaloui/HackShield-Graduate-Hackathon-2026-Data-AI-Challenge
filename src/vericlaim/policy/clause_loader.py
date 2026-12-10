@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from vericlaim.errors import ErrorState, PipelineError
+from vericlaim.extractors.normalize import strip_accents
 from vericlaim.schemas import PolicyClause
 
 # Explicit documented alias map normalizing French/English coverage labels.
@@ -21,12 +22,15 @@ COVERAGE_ALIAS_MAP: dict[str, str] = {
     "third_party_liability": "third_party_liability",
 }
 
-_CLAUSE_HEADING_RE = re.compile(r"^##\s+Clause\s+(C-\d+)\s*-\s*(.+?)\s*$")
+_CLAUSE_HEADING_RE = re.compile(
+    r"^[ \t]*(?:#{1,6}[ \t]+)?(?:Clause[ \t]+)?(C-\d+)[ \t]*(?:[-:]|[ \t])[ \t]*(.+?)[ \t]*$",
+    re.IGNORECASE,
+)
 
 
 def normalize_coverage_name(raw_name: str) -> str:
-    """Normalize a policy coverage label using COVERAGE_ALIAS_MAP."""
-    key = raw_name.strip().lower()
+    """Normalize a policy coverage label using accent folding and COVERAGE_ALIAS_MAP."""
+    key = strip_accents(raw_name).strip().lower()
     return COVERAGE_ALIAS_MAP.get(key, key.replace(" ", "_"))
 
 
@@ -85,6 +89,8 @@ def parse_policy_clauses(contract_path: Path | None = None) -> list[PolicyClause
             current_body.append(line)
 
     _flush(len(lines))
+    if not clauses:
+        raise ValueError(f"No valid 'C-XX' clauses parsed from '{path}'.")
     return clauses
 
 

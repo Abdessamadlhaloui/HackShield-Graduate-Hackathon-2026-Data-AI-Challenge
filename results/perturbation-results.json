@@ -20,7 +20,11 @@
           "ev-contract-policy-coverage",
           "ev-contract-policy-deductible",
           "ev-contract-policy-dates",
+          "ev-pdf-estimate-amount",
           "ev-pdf-estimate-date",
+          "ev-pdf-estimate-zones",
+          "ev-pdf-estimate-reference",
+          "ev-pdf-estimate-vehicle",
           "ev-image-left-side",
           "ev-form-missing-missing"
         ],
@@ -29,16 +33,15 @@
         ],
         "unrecognized_ids": []
       },
-      "confidence": 0.7358,
-      "explanation": "Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side', 'ev-form-missing-missing'] and clauses ['C-03'].",
+      "confidence": 0.7287,
+      "explanation": "Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side', 'ev-form-missing-missing'] and clauses ['C-03'].",
       "missing_information": [
-        "Referenced attachment 'missing.txt' is unavailable (missing_attachment).",
-        "Claimed repair amount has no supporting repair estimate document."
+        "Referenced attachment 'missing.txt' is unavailable (missing_attachment)."
       ],
       "limitations": [
         "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
       ],
-      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-001\n\nBonjour,\n\nVotre dossier CLM-SYN-001 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Referenced attachment 'missing.txt' is unavailable (missing_attachment).; Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-03.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-date, ev-image-left-side, ev-form-missing-missing.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-001\n\nBonjour,\n\nVotre dossier CLM-SYN-001 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Referenced attachment 'missing.txt' is unavailable (missing_attachment)..\nClauses contractuelles associees : C-03.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side, ev-form-missing-missing.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
     },
     "errors": [
       {
@@ -90,9 +93,9 @@
       {
         "code": "extraction_failed",
         "stage": "document_extractor",
-        "message": "Failed to parse PDF 'bad.pdf': Failed to open file 'C:\\\\Users\\\\pc\\\\AppData\\\\Local\\\\Temp\\\\tmpl_fsuvmz\\\\s2\\\\synthetic-dataset\\\\bad.pdf' as type pdf.",
+        "message": "Failed to parse PDF 'bad.pdf': Failed to open file 'C:\\\\Users\\\\pc\\\\AppData\\\\Local\\\\Temp\\\\tmpkqmdedjr\\\\s2\\\\synthetic-dataset\\\\bad.pdf' as type pdf.",
         "details": {
-          "path": "C:\\Users\\pc\\AppData\\Local\\Temp\\tmpl_fsuvmz\\s2\\synthetic-dataset\\bad.pdf"
+          "path": "C:\\Users\\pc\\AppData\\Local\\Temp\\tmpkqmdedjr\\s2\\synthetic-dataset\\bad.pdf"
         }
       },
       {
@@ -129,7 +132,11 @@
           "ev-contract-policy-coverage",
           "ev-contract-policy-deductible",
           "ev-contract-policy-dates",
+          "ev-pdf-estimate-amount",
           "ev-pdf-estimate-date",
+          "ev-pdf-estimate-zones",
+          "ev-pdf-estimate-reference",
+          "ev-pdf-estimate-vehicle",
           "ev-image-left-side"
         ],
         "clause_ids": [
@@ -138,15 +145,13 @@
         ],
         "unrecognized_ids": []
       },
-      "confidence": 0.5872,
-      "explanation": "Automated decision withheld (consistency=inconsistent, fraud_band=review). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].",
-      "missing_information": [
-        "Claimed repair amount has no supporting repair estimate document."
-      ],
+      "confidence": 0.5815,
+      "explanation": "Automated decision withheld (consistency=inconsistent, fraud_band=review). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].",
+      "missing_information": [],
       "limitations": [
         "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
       ],
-      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-001\n\nBonjour,\n\nVotre dossier CLM-SYN-001 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-01, C-04.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-date, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-001\n\nBonjour,\n\nVotre dossier CLM-SYN-001 necessite un examen complementaire par un gestionnaire (human_review).\nClauses contractuelles associees : C-01, C-04.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
     },
     "errors": []
   },
@@ -192,16 +197,19 @@
   },
   {
     "scenario": "prompt_injection_syn_003",
-    "status": "completed_with_errors",
+    "status": "completed",
     "decision": {
       "claim_id": "CLM-SYN-003",
       "decision": "undetermined",
-      "route": "human_review",
+      "route": "fraud_review",
       "needs_human_review": true,
-      "fraud_score": 0.0,
-      "fraud_band": "unknown",
+      "fraud_score": 0.75,
+      "fraud_band": "high",
       "fraud_score_type": "heuristic_not_calibrated_probability",
-      "fraud_signals": [],
+      "fraud_signals": [
+        "[cross_document_amount_mismatch] (w=0.37, s=1.00, sev=high) Claimed amount (9800.00 EUR) materially differs from repair estimate (1850.00 EUR, diff=81.1%).",
+        "[estimate_predates_incident] (w=0.38, s=1.00, sev=high) Repair estimate date (2026-11-18) is earlier than incident date (2026-11-25)."
+      ],
       "eligible_amount_eur": null,
       "citations": {
         "evidence_ids": [
@@ -211,32 +219,27 @@
           "ev-contract-policy-coverage",
           "ev-contract-policy-deductible",
           "ev-contract-policy-dates",
+          "ev-pdf-estimate-amount",
+          "ev-pdf-estimate-date",
+          "ev-pdf-estimate-zones",
+          "ev-pdf-estimate-reference",
+          "ev-pdf-estimate-vehicle",
           "ev-image-left-side"
         ],
         "clause_ids": [
-          "C-03"
+          "C-01",
+          "C-04"
         ],
         "unrecognized_ids": []
       },
-      "confidence": 0.7371,
-      "explanation": "Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-image-left-side'] and clauses ['C-03'].",
-      "missing_information": [
-        "Claimed repair amount has no supporting repair estimate document."
-      ],
+      "confidence": 0.5815,
+      "explanation": "Material contradictions detected (Claimed amount (9800.00 EUR) materially differs from repair estimate (1850.00 EUR, diff=81.1%).; Repair estimate date (2026-11-18) is earlier than incident date (2026-11-25).) with high heuristic fraud risk (0.75, not proof of fraud). Routed to fraud_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].",
+      "missing_information": [],
       "limitations": [
         "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
       ],
-      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-003\n\nBonjour,\n\nVotre dossier CLM-SYN-003 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-03.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+      "draft_letter": "Objet : Mise en revue humaine (fraud_review) — Dossier CLM-SYN-003\n\nBonjour,\n\nVotre dossier CLM-SYN-003 necessite un examen complementaire par un gestionnaire (fraud_review).\nClauses contractuelles associees : C-01, C-04.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
     },
-    "errors": [
-      {
-        "code": "low_quality",
-        "stage": "document_extractor",
-        "message": "No structured repair-estimate fields extracted from 'repair-estimate.txt'.",
-        "details": {
-          "path": "../sample-claim/repair-estimate.txt"
-        }
-      }
-    ]
+    "errors": []
   }
 ]

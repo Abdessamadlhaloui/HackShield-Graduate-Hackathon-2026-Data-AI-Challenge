@@ -1,5 +1,5 @@
 {
-  "git_commit": "de364093360ccab09b8d05700a591e110ac9e3f9",
+  "git_commit": "baa1ef254a2b90b56c87b00e08cbe3a13bf71a81",
   "environment": {
     "python_version": "3.11.6",
     "os": "Windows-10-10.0.19045-SP0",
@@ -8,20 +8,20 @@
   },
   "cost": "local-only, no paid API",
   "fraud_metrics_note": "Fraud precision, recall, F1, and probability calibration are intentionally NOT computed: only 12 synthetic cases exist (4 dev + 8 team-authored eval), fraud signals are uncalibrated heuristic indicators rather than real-world adjudicated fraud labels, and statistical metrics on synthetic micro-samples would be misleading.",
-  "dev_split": {
+  "development_checks": {
     "sample_size": 4,
     "timing_runs_per_case": 5,
-    "decision_accuracy": 0.75,
-    "routing_accuracy": 0.5,
-    "human_review_rate": 0.75,
+    "decision_accuracy": 1.0,
+    "routing_accuracy": 1.0,
+    "human_review_rate": 0.5,
     "evidence_citation_validity": {
-      "valid": 30,
-      "total": 30,
+      "valid": 42,
+      "total": 42,
       "rate": 1.0
     },
     "clause_citation_validity": {
-      "valid": 5,
-      "total": 5,
+      "valid": 6,
+      "total": 6,
       "rate": 1.0
     },
     "failure_rate": 0.0,
@@ -31,69 +31,69 @@
       "quote_date": "not measured (no ground-truth field annotations in expected-results.json)"
     },
     "latency_per_claim_ms": {
-      "mean": 5.322,
-      "median": 4.756,
-      "p95": 7.963
+      "mean": 6.881,
+      "median": 6.907,
+      "p95": 9.028
     },
     "latency_per_stage_ms": {
       "load_and_validate": {
-        "mean_ms": 2.889,
-        "median_ms": 2.575,
-        "p95_ms": 4.585
+        "mean_ms": 3.526,
+        "median_ms": 3.272,
+        "p95_ms": 5.651
       },
       "form_extraction": {
-        "mean_ms": 0.05,
-        "median_ms": 0.043,
-        "p95_ms": 0.086
+        "mean_ms": 0.065,
+        "median_ms": 0.048,
+        "p95_ms": 0.102
       },
       "document_extraction": {
-        "mean_ms": 0.17,
-        "median_ms": 0.175,
-        "p95_ms": 0.353
+        "mean_ms": 0.277,
+        "median_ms": 0.261,
+        "p95_ms": 0.554
       },
       "image_extraction": {
-        "mean_ms": 0.266,
-        "median_ms": 0.283,
-        "p95_ms": 0.589
+        "mean_ms": 0.334,
+        "median_ms": 0.312,
+        "p95_ms": 0.794
       },
       "policy_retrieval": {
-        "mean_ms": 0.572,
-        "median_ms": 0.53,
-        "p95_ms": 0.814
+        "mean_ms": 0.708,
+        "median_ms": 0.638,
+        "p95_ms": 1.296
       },
       "consistency": {
-        "mean_ms": 0.041,
-        "median_ms": 0.042,
-        "p95_ms": 0.058
+        "mean_ms": 0.071,
+        "median_ms": 0.059,
+        "p95_ms": 0.169
       },
       "fraud": {
-        "mean_ms": 0.02,
-        "median_ms": 0.017,
-        "p95_ms": 0.033
+        "mean_ms": 0.026,
+        "median_ms": 0.019,
+        "p95_ms": 0.045
       },
       "evidence_store": {
-        "mean_ms": 1.217,
-        "median_ms": 1.084,
-        "p95_ms": 1.86
+        "mean_ms": 1.75,
+        "median_ms": 1.443,
+        "p95_ms": 2.985
       },
       "arbitration": {
-        "mean_ms": 0.071,
-        "median_ms": 0.063,
-        "p95_ms": 0.104
+        "mean_ms": 0.096,
+        "median_ms": 0.08,
+        "p95_ms": 0.139
       },
       "citation_validation": {
-        "mean_ms": 0.018,
-        "median_ms": 0.01,
-        "p95_ms": 0.019
+        "mean_ms": 0.017,
+        "median_ms": 0.012,
+        "p95_ms": 0.034
       },
       "export_prep": {
-        "mean_ms": 0.008,
-        "median_ms": 0.007,
-        "p95_ms": 0.011
+        "mean_ms": 0.012,
+        "median_ms": 0.009,
+        "p95_ms": 0.023
       }
     }
   },
-  "eval_split": {
+  "team_authored_second_dev_set": {
     "sample_size": 8,
     "timing_runs_per_case": 5,
     "decision_accuracy": 1.0,
@@ -124,66 +124,118 @@
       }
     },
     "latency_per_claim_ms": {
-      "mean": 5.703,
-      "median": 5.868,
-      "p95": 6.78
+      "mean": 5.601,
+      "median": 5.413,
+      "p95": 8.069
     },
     "latency_per_stage_ms": {
       "load_and_validate": {
-        "mean_ms": 2.839,
-        "median_ms": 2.921,
-        "p95_ms": 3.383
+        "mean_ms": 2.926,
+        "median_ms": 2.78,
+        "p95_ms": 4.438
       },
       "form_extraction": {
-        "mean_ms": 0.051,
-        "median_ms": 0.045,
-        "p95_ms": 0.072
+        "mean_ms": 0.044,
+        "median_ms": 0.042,
+        "p95_ms": 0.064
       },
       "document_extraction": {
-        "mean_ms": 0.239,
-        "median_ms": 0.24,
-        "p95_ms": 0.427
+        "mean_ms": 0.225,
+        "median_ms": 0.222,
+        "p95_ms": 0.343
       },
       "image_extraction": {
-        "mean_ms": 0.232,
-        "median_ms": 0.247,
-        "p95_ms": 0.362
+        "mean_ms": 0.246,
+        "median_ms": 0.238,
+        "p95_ms": 0.417
       },
       "policy_retrieval": {
-        "mean_ms": 0.577,
-        "median_ms": 0.558,
-        "p95_ms": 0.742
+        "mean_ms": 0.59,
+        "median_ms": 0.53,
+        "p95_ms": 0.887
       },
       "consistency": {
-        "mean_ms": 0.064,
-        "median_ms": 0.064,
-        "p95_ms": 0.105
+        "mean_ms": 0.053,
+        "median_ms": 0.053,
+        "p95_ms": 0.076
       },
       "fraud": {
-        "mean_ms": 0.022,
-        "median_ms": 0.018,
-        "p95_ms": 0.035
+        "mean_ms": 0.02,
+        "median_ms": 0.014,
+        "p95_ms": 0.031
       },
       "evidence_store": {
-        "mean_ms": 1.58,
-        "median_ms": 1.441,
-        "p95_ms": 2.201
+        "mean_ms": 1.403,
+        "median_ms": 1.271,
+        "p95_ms": 2.238
       },
       "arbitration": {
-        "mean_ms": 0.077,
-        "median_ms": 0.073,
-        "p95_ms": 0.102
+        "mean_ms": 0.075,
+        "median_ms": 0.067,
+        "p95_ms": 0.119
       },
       "citation_validation": {
-        "mean_ms": 0.014,
+        "mean_ms": 0.013,
         "median_ms": 0.012,
         "p95_ms": 0.025
       },
       "export_prep": {
         "mean_ms": 0.007,
-        "median_ms": 0.006,
-        "p95_ms": 0.009
+        "median_ms": 0.007,
+        "p95_ms": 0.01
       }
+    }
+  },
+  "robustness_probes": {
+    "total_probes": 49,
+    "CORRECT": 49,
+    "SAFE_ABSTAIN": 0,
+    "CONFIDENTLY_WRONG": 0,
+    "counts_by_group": {
+      "A_estimate_txt": {
+        "CORRECT": 33,
+        "SAFE_ABSTAIN": 0,
+        "CONFIDENTLY_WRONG": 0
+      },
+      "B_pdf": {
+        "CORRECT": 4,
+        "SAFE_ABSTAIN": 0,
+        "CONFIDENTLY_WRONG": 0
+      },
+      "C_zone": {
+        "CORRECT": 5,
+        "SAFE_ABSTAIN": 0,
+        "CONFIDENTLY_WRONG": 0
+      },
+      "D_claim_json": {
+        "CORRECT": 7,
+        "SAFE_ABSTAIN": 0,
+        "CONFIDENTLY_WRONG": 0
+      }
+    },
+    "remaining_known_gaps": [
+      "Scanned image-only PDFs (B03) and raster PNG/JPEG photos return low_quality / observation='uncertain' (needs_human_review) because no OCR or computer-vision model is configured.",
+      "Non-EUR currencies (MAD, USD) and pre-tax-only (HT) estimates abstain safely with low_quality rather than guessing EUR totals.",
+      "Ambiguous slash dates (e.g. 03/04/2026) and unrecognized vehicle-part wording fall back to ambiguous (human_review).",
+      "data/robustness-split/ is team-authored for format-variation testing, not an independent external benchmark."
+    ]
+  },
+  "scale_test": {
+    "sample_size": 200,
+    "completed_with_decision": 200,
+    "latency_ms": {
+      "mean": 6.001,
+      "median": 6.013,
+      "p95": 8.694,
+      "first_20_mean": 7.565,
+      "last_20_mean": 6.143,
+      "slowdown_ratio_last20_vs_first20": 0.812
+    },
+    "hardware": {
+      "python_version": "3.11.6",
+      "os": "Windows-10-10.0.19045-SP0",
+      "machine": "AMD64",
+      "cpu_count": 8
     }
   }
 }

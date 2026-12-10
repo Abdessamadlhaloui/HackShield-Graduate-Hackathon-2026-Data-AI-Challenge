@@ -4,14 +4,14 @@
       "claim_id": "CLM-SYN-001",
       "actual_output": {
         "claim_id": "CLM-SYN-001",
-        "decision": "undetermined",
-        "route": "human_review",
-        "needs_human_review": true,
+        "decision": "covered",
+        "route": "automatic",
+        "needs_human_review": false,
         "fraud_score": 0.0,
-        "fraud_band": "unknown",
+        "fraud_band": "low",
         "fraud_score_type": "heuristic_not_calibrated_probability",
         "fraud_signals": [],
-        "eligible_amount_eur": null,
+        "eligible_amount_eur": 1550.0,
         "citations": {
           "evidence_ids": [
             "ev-form-incident-date",
@@ -20,23 +20,26 @@
             "ev-contract-policy-coverage",
             "ev-contract-policy-deductible",
             "ev-contract-policy-dates",
+            "ev-pdf-estimate-amount",
             "ev-pdf-estimate-date",
+            "ev-pdf-estimate-zones",
+            "ev-pdf-estimate-reference",
+            "ev-pdf-estimate-vehicle",
             "ev-image-left-side"
           ],
           "clause_ids": [
-            "C-03"
+            "C-01",
+            "C-05"
           ],
           "unrecognized_ids": []
         },
-        "confidence": 0.7341,
-        "explanation": "Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side'] and clauses ['C-03'].",
-        "missing_information": [
-          "Claimed repair amount has no supporting repair estimate document."
-        ],
+        "confidence": 0.9692,
+        "explanation": "Collision covered under policy POL-SYN-AUTO-001. Estimate 1850.00 EUR minus deductible 300.00 EUR = 1550.00 EUR eligible. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side'] and clauses ['C-01', 'C-05'].",
+        "missing_information": [],
         "limitations": [
           "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
         ],
-        "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-001\n\nBonjour,\n\nVotre dossier CLM-SYN-001 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-03.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-date, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+        "draft_letter": "Objet : Decision de prise en charge — Dossier CLM-SYN-001\n\nBonjour,\n\nApres examen des pieces du dossier CLM-SYN-001, votre sinistre est couvert.\nMontant eligible retenu (apres deduction de la franchise) : 1550.00 EUR.\nClauses contractuelles appliquees : C-01, C-05.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
       },
       "expected_output": {
         "claim_id": "CLM-SYN-001",
@@ -49,15 +52,15 @@
         ]
       },
       "checks": {
-        "decision_pass": false,
-        "route_pass": false,
-        "fraud_band_pass": false,
-        "clauses_pass": false,
+        "decision_pass": true,
+        "route_pass": true,
+        "fraud_band_pass": true,
+        "clauses_pass": true,
         "citations_valid": true,
-        "eligible_amount_pass": false
+        "eligible_amount_pass": true
       },
-      "processing_time_ms": 6.349,
-      "mismatch_explanation": "decision: undetermined != covered; route: human_review != automatic; fraud_band: unknown != low; clauses: ['C-03'] missing ['C-01', 'C-05']; eligible_amount: None != 1550.0"
+      "processing_time_ms": 14.399,
+      "mismatch_explanation": "none"
     },
     {
       "claim_id": "CLM-SYN-002",
@@ -114,7 +117,7 @@
         "citations_valid": true,
         "eligible_amount_pass": true
       },
-      "processing_time_ms": 5.035,
+      "processing_time_ms": 8.189,
       "mismatch_explanation": "none"
     },
     {
@@ -122,12 +125,13 @@
       "actual_output": {
         "claim_id": "CLM-SYN-003",
         "decision": "undetermined",
-        "route": "human_review",
+        "route": "fraud_review",
         "needs_human_review": true,
-        "fraud_score": 0.38,
-        "fraud_band": "review",
+        "fraud_score": 0.75,
+        "fraud_band": "high",
         "fraud_score_type": "heuristic_not_calibrated_probability",
         "fraud_signals": [
+          "[cross_document_amount_mismatch] (w=0.37, s=1.00, sev=high) Claimed amount (9800.00 EUR) materially differs from repair estimate (1850.00 EUR, diff=81.1%).",
           "[estimate_predates_incident] (w=0.38, s=1.00, sev=high) Repair estimate date (2026-11-18) is earlier than incident date (2026-11-25)."
         ],
         "eligible_amount_eur": null,
@@ -139,7 +143,11 @@
             "ev-contract-policy-coverage",
             "ev-contract-policy-deductible",
             "ev-contract-policy-dates",
+            "ev-pdf-estimate-amount",
             "ev-pdf-estimate-date",
+            "ev-pdf-estimate-zones",
+            "ev-pdf-estimate-reference",
+            "ev-pdf-estimate-vehicle",
             "ev-image-left-side"
           ],
           "clause_ids": [
@@ -148,15 +156,13 @@
           ],
           "unrecognized_ids": []
         },
-        "confidence": 0.5872,
-        "explanation": "Automated decision withheld (consistency=inconsistent, fraud_band=review). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].",
-        "missing_information": [
-          "Claimed repair amount has no supporting repair estimate document."
-        ],
+        "confidence": 0.5815,
+        "explanation": "Material contradictions detected (Claimed amount (9800.00 EUR) materially differs from repair estimate (1850.00 EUR, diff=81.1%).; Repair estimate date (2026-11-18) is earlier than incident date (2026-11-25).) with high heuristic fraud risk (0.75, not proof of fraud). Routed to fraud_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side'] and clauses ['C-01', 'C-04'].",
+        "missing_information": [],
         "limitations": [
           "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
         ],
-        "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-SYN-003\n\nBonjour,\n\nVotre dossier CLM-SYN-003 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-01, C-04.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-date, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+        "draft_letter": "Objet : Mise en revue humaine (fraud_review) — Dossier CLM-SYN-003\n\nBonjour,\n\nVotre dossier CLM-SYN-003 necessite un examen complementaire par un gestionnaire (fraud_review).\nClauses contractuelles associees : C-01, C-04.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
       },
       "expected_output": {
         "claim_id": "CLM-SYN-003",
@@ -170,14 +176,14 @@
       },
       "checks": {
         "decision_pass": true,
-        "route_pass": false,
-        "fraud_band_pass": false,
+        "route_pass": true,
+        "fraud_band_pass": true,
         "clauses_pass": true,
         "citations_valid": true,
         "eligible_amount_pass": true
       },
-      "processing_time_ms": 5.607,
-      "mismatch_explanation": "route: human_review != fraud_review; fraud_band: review != high"
+      "processing_time_ms": 9.882,
+      "mismatch_explanation": "none"
     },
     {
       "claim_id": "CLM-SYN-004",
@@ -199,18 +205,22 @@
             "ev-contract-policy-coverage",
             "ev-contract-policy-deductible",
             "ev-contract-policy-dates",
-            "ev-pdf-estimate-date"
+            "ev-pdf-estimate-amount",
+            "ev-pdf-estimate-date",
+            "ev-pdf-estimate-zones",
+            "ev-pdf-estimate-reference",
+            "ev-pdf-estimate-vehicle"
           ],
           "clause_ids": [
             "C-02"
           ],
           "unrecognized_ids": []
         },
-        "confidence": 0.9929,
-        "explanation": "Claim is not_covered: Mechanical failure without an insured collision is excluded. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date'] and clauses ['C-02'].",
+        "confidence": 0.9773,
+        "explanation": "Claim is not_covered: Mechanical failure without an insured collision is excluded. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle'] and clauses ['C-02'].",
         "missing_information": [],
         "limitations": [],
-        "draft_letter": "Objet : Decision de non-garantie — Dossier CLM-SYN-004\n\nBonjour,\n\nApres examen des pieces du dossier CLM-SYN-004, la garantie demandee ne s'applique pas.\nMotif : Claim is not_covered: Mechanical failure without an insured collision is excluded. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-date'] and clauses ['C-02'].\nClauses contractuelles citees : C-02.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-date.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+        "draft_letter": "Objet : Decision de non-garantie — Dossier CLM-SYN-004\n\nBonjour,\n\nApres examen des pieces du dossier CLM-SYN-004, la garantie demandee ne s'applique pas.\nMotif : Claim is not_covered: Mechanical failure without an insured collision is excluded. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-contract-policy-dates', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle'] and clauses ['C-02'].\nClauses contractuelles citees : C-02.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-contract-policy-dates, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
       },
       "expected_output": {
         "claim_id": "CLM-SYN-004",
@@ -229,7 +239,7 @@
         "citations_valid": true,
         "eligible_amount_pass": true
       },
-      "processing_time_ms": 3.722,
+      "processing_time_ms": 8.327,
       "mismatch_explanation": "none"
     }
   ],
@@ -237,14 +247,14 @@
     "claim_id": "CLM-DEMO-001",
     "actual_output": {
       "claim_id": "CLM-DEMO-001",
-      "decision": "undetermined",
-      "route": "human_review",
-      "needs_human_review": true,
+      "decision": "covered",
+      "route": "automatic",
+      "needs_human_review": false,
       "fraud_score": 0.0,
-      "fraud_band": "unknown",
+      "fraud_band": "low",
       "fraud_score_type": "heuristic_not_calibrated_probability",
       "fraud_signals": [],
-      "eligible_amount_eur": null,
+      "eligible_amount_eur": 1550.0,
       "citations": {
         "evidence_ids": [
           "ev-form-incident-date",
@@ -252,29 +262,32 @@
           "ev-form-estimated-amount",
           "ev-contract-policy-coverage",
           "ev-contract-policy-deductible",
+          "ev-pdf-estimate-amount",
           "ev-pdf-estimate-date",
+          "ev-pdf-estimate-zones",
+          "ev-pdf-estimate-reference",
+          "ev-pdf-estimate-vehicle",
           "ev-image-left-side",
           "ev-image-front-bumper",
           "ev-image-rear-view"
         ],
         "clause_ids": [
-          "C-03"
+          "C-01",
+          "C-05"
         ],
         "unrecognized_ids": []
       },
-      "confidence": 0.7125,
-      "explanation": "Automated decision withheld (consistency=ambiguous, fraud_band=unknown). Routed to human_review citing evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-pdf-estimate-date', 'ev-image-left-side', 'ev-image-front-bumper', 'ev-image-rear-view'] and clauses ['C-03'].",
-      "missing_information": [
-        "Claimed repair amount has no supporting repair estimate document."
-      ],
+      "confidence": 0.95,
+      "explanation": "Collision covered under policy POL-SYN-001. Estimate 1850.00 EUR minus deductible 300.00 EUR = 1550.00 EUR eligible. Cited evidences ['ev-form-incident-date', 'ev-form-incident-type', 'ev-form-estimated-amount', 'ev-contract-policy-coverage', 'ev-contract-policy-deductible', 'ev-pdf-estimate-amount', 'ev-pdf-estimate-date', 'ev-pdf-estimate-zones', 'ev-pdf-estimate-reference', 'ev-pdf-estimate-vehicle', 'ev-image-left-side', 'ev-image-front-bumper', 'ev-image-rear-view'] and clauses ['C-01', 'C-05'].",
+      "missing_information": [],
       "limitations": [
         "Synthetic SVG XML parsing only; not real computer vision. Cannot determine incident date, cause, fault, repair cost, or fraud."
       ],
-      "draft_letter": "Objet : Mise en revue humaine (human_review) — Dossier CLM-DEMO-001\n\nBonjour,\n\nVotre dossier CLM-DEMO-001 necessite un examen complementaire par un gestionnaire (human_review).\nElements manquants ou a verifier : Claimed repair amount has no supporting repair estimate document..\nClauses contractuelles associees : C-03.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-pdf-estimate-date, ev-image-left-side, ev-image-front-bumper, ev-image-rear-view.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
+      "draft_letter": "Objet : Decision de prise en charge — Dossier CLM-DEMO-001\n\nBonjour,\n\nApres examen des pieces du dossier CLM-DEMO-001, votre sinistre est couvert.\nMontant eligible retenu (apres deduction de la franchise) : 1550.00 EUR.\nClauses contractuelles appliquees : C-01, C-05.\nReferences de preuves : ev-form-incident-date, ev-form-incident-type, ev-form-estimated-amount, ev-contract-policy-coverage, ev-contract-policy-deductible, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zones, ev-pdf-estimate-reference, ev-pdf-estimate-vehicle, ev-image-left-side, ev-image-front-bumper, ev-image-rear-view.\n\nCordialement,\nVeriClaim Mutual (Prototype)"
     },
-    "processing_time_ms": 7.584,
+    "processing_time_ms": 13.121,
     "evidence_store_comparison": {
-      "actual_evidence_count": 9,
+      "actual_evidence_count": 13,
       "expected_evidence_count": 6,
       "actual_evidence_ids": [
         "ev-form-incident-date",
@@ -282,7 +295,11 @@
         "ev-form-estimated-amount",
         "ev-contract-policy-coverage",
         "ev-contract-policy-deductible",
+        "ev-pdf-estimate-amount",
         "ev-pdf-estimate-date",
+        "ev-pdf-estimate-zones",
+        "ev-pdf-estimate-reference",
+        "ev-pdf-estimate-vehicle",
         "ev-image-left-side",
         "ev-image-front-bumper",
         "ev-image-rear-view"
@@ -297,7 +314,7 @@
       ],
       "actual_fraud_score": 0.0,
       "expected_fraud_score": 0.12,
-      "consistency_match": false,
+      "consistency_match": true,
       "notes": "Actual pipeline extracts richer granular form/estimate/contract items (13 vs 6 items), uses deterministic heuristic fraud score 0.0 (vs 0.12 demo placeholder), and normalizes image IDs from filenames (ev-image-left-side vs ev-image-left-side-damage)."
     }
   }

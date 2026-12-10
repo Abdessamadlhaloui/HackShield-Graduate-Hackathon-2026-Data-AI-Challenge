@@ -1,4 +1,4 @@
-"""Offline evaluation runner for dev split (4 cases) and eval split (8 cases).
+"""Offline evaluation runner for dev checks, team-authored second dev set, robustness probes, and 200-claim scale test.
 
 This script is the only runtime reader of expected reference files.
 Writes:
@@ -11,13 +11,21 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from scripts.run_robustness import run_all_robustness_probes
 from vericlaim.evidence.citation_validator import validate_citations
 from vericlaim.orchestration.pipeline import run_claim_pipeline
 from vericlaim.policy.clause_loader import parse_policy_clauses
@@ -104,7 +112,6 @@ def _evaluate_split(
         if dec.needs_human_review:
             human_review_count += 1
 
-        # Citation validity
         for ev_id in dec.citations.evidence_ids:
             ev_citations_total += 1
             ok_ev, _ = validate_citations([ev_id], [], store, clauses)
@@ -133,7 +140,6 @@ def _evaluate_split(
                 }
             )
 
-        # Ground-truth extraction accuracy where provided
         if exp.get("gt_estimate_amount_eur") is not None:
             amount_gt_total += 1
             est_ev = next(
@@ -201,6 +207,54 @@ def _evaluate_split(
     return metrics, mismatches
 
 
+def _run_scale_benchmark(repo_root: Path, hardware: dict[str, Any], n_claims: int = 200) -> dict[str, Any]:
+    syn_src = repo_root / "data" / "synthetic-dataset"
+    smp_src = repo_root / "data" / "sample-claim"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        syn_dst = tmp_root / "synthetic-dataset"
+        smp_dst = tmp_root / "sample-claim"
+        shutil.copytree(syn_src, syn_dst)
+        shutil.copytree(smp_src, smp_dst)
+
+        base_claims = json.loads((syn_dst / "claims.json").read_text(encoding="utf-8"))
+        scaled_claims = []
+        for i in range(n_claims):
+            item = dict(base_claims[i % len(base_claims)])
+            item["claim_id"] = f"SCALE-{i + 1:03d}"
+            scaled_claims.append(item)
+
+        claims_path = syn_dst / "claims.json"
+        policies_path = syn_dst / "policies.json"
+        claims_path.write_text(json.dumps(scaled_claims), encoding="utf-8")
+
+        latencies_ms: list[float] = []
+        ok_count = 0
+        for item in scaled_claims:
+            t0 = time.perf_counter()
+            res = run_claim_pipeline(claims_path, claim_id=item["claim_id"], policies_path=policies_path)
+            latencies_ms.append(round((time.perf_counter() - t0) * 1000.0, 3))
+            if res.decision is not None:
+                ok_count += 1
+
+    first_20 = round(statistics.mean(latencies_ms[:20]), 3)
+    last_20 = round(statistics.mean(latencies_ms[-20:]), 3)
+    return {
+        "sample_size": n_claims,
+        "completed_with_decision": ok_count,
+        "latency_ms": {
+            "mean": round(statistics.mean(latencies_ms), 3),
+            "median": round(statistics.median(latencies_ms), 3),
+            "p95": _percentile(latencies_ms, 95),
+            "first_20_mean": first_20,
+            "last_20_mean": last_20,
+            "slowdown_ratio_last20_vs_first20": round(last_20 / max(first_20, 0.001), 3),
+        },
+        "hardware": hardware,
+    }
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     reports_dir = repo_root / "reports"
@@ -211,7 +265,7 @@ def main() -> int:
     )
 
     dev_metrics, dev_mismatches = _evaluate_split(
-        "dev_split",
+        "development_checks",
         repo_root / "data" / "synthetic-dataset" / "claims.json",
         repo_root / "data" / "synthetic-dataset" / "policies.json",
         repo_root / "data" / "synthetic-dataset" / "expected-results.json",
@@ -220,7 +274,7 @@ def main() -> int:
     )
 
     eval_metrics, eval_mismatches = _evaluate_split(
-        "eval_split",
+        "team_authored_second_dev_set",
         repo_root / "data" / "eval-split" / "claims.json",
         repo_root / "data" / "eval-split" / "policies.json",
         repo_root / "data" / "eval-split" / "expected.json",
@@ -228,14 +282,33 @@ def main() -> int:
         n_runs=5,
     )
 
+    rob_summary = run_all_robustness_probes(repo_root)
+    remaining_known_gaps = [
+        "Scanned image-only PDFs (B03) and raster PNG/JPEG photos return low_quality / observation='uncertain' (needs_human_review) because no OCR or computer-vision model is configured.",
+        "Non-EUR currencies (MAD, USD) and pre-tax-only (HT) estimates abstain safely with low_quality rather than guessing EUR totals.",
+        "Ambiguous slash dates (e.g. 03/04/2026) and unrecognized vehicle-part wording fall back to ambiguous (human_review).",
+        "data/robustness-split/ is team-authored for format-variation testing, not an independent external benchmark.",
+    ]
+    robustness_block = {
+        "total_probes": rob_summary["total_probes"],
+        "CORRECT": rob_summary["overall_counts"]["CORRECT"],
+        "SAFE_ABSTAIN": rob_summary["overall_counts"]["SAFE_ABSTAIN"],
+        "CONFIDENTLY_WRONG": rob_summary["overall_counts"]["CONFIDENTLY_WRONG"],
+        "counts_by_group": rob_summary["counts_by_group"],
+        "remaining_known_gaps": remaining_known_gaps,
+    }
+
+    hardware = {
+        "python_version": sys.version.split()[0],
+        "os": platform.platform(),
+        "machine": platform.machine(),
+        "cpu_count": os.cpu_count(),
+    }
+    scale_block = _run_scale_benchmark(repo_root, hardware=hardware, n_claims=200)
+
     report = {
         "git_commit": _get_git_commit(repo_root),
-        "environment": {
-            "python_version": sys.version.split()[0],
-            "os": platform.platform(),
-            "machine": platform.machine(),
-            "cpu_count": os.cpu_count(),
-        },
+        "environment": hardware,
         "cost": "local-only, no paid API",
         "fraud_metrics_note": (
             "Fraud precision, recall, F1, and probability calibration are intentionally NOT computed: "
@@ -243,8 +316,10 @@ def main() -> int:
             "heuristic indicators rather than real-world adjudicated fraud labels, and statistical "
             "metrics on synthetic micro-samples would be misleading."
         ),
-        "dev_split": dev_metrics,
-        "eval_split": eval_metrics,
+        "development_checks": dev_metrics,
+        "team_authored_second_dev_set": eval_metrics,
+        "robustness_probes": robustness_block,
+        "scale_test": scale_block,
     }
 
     metrics_path = reports_dir / "metrics.json"
@@ -255,14 +330,16 @@ def main() -> int:
         "# VeriClaim Error Analysis",
         "",
         f"- **Git commit:** `{report['git_commit']}`",
-        f"- **Dev split (`CLM-SYN-001`..`004`):** decision accuracy = `{dev_metrics['decision_accuracy']}`, routing accuracy = `{dev_metrics['routing_accuracy']}`",
-        f"- **Eval split (`EVAL-001`..`008`, team-authored synthetic):** decision accuracy = `{eval_metrics['decision_accuracy']}`, routing accuracy = `{eval_metrics['routing_accuracy']}`",
+        f"- **Development checks (`CLM-SYN-001`..`004`):** decision accuracy = `{dev_metrics['decision_accuracy']}`, routing accuracy = `{dev_metrics['routing_accuracy']}`",
+        f"- **Team-authored second dev set (`EVAL-001`..`008`):** decision accuracy = `{eval_metrics['decision_accuracy']}`, routing accuracy = `{eval_metrics['routing_accuracy']}`",
+        f"- **Robustness probes (`data/robustness-split/`):** `total={robustness_block['total_probes']}`, `CORRECT={robustness_block['CORRECT']}`, `SAFE_ABSTAIN={robustness_block['SAFE_ABSTAIN']}`, `CONFIDENTLY_WRONG={robustness_block['CONFIDENTLY_WRONG']}`",
+        f"- **Scale test (`200` synthetic claims):** mean `{scale_block['latency_ms']['mean']} ms`, median `{scale_block['latency_ms']['median']} ms`, p95 `{scale_block['latency_ms']['p95']} ms`",
         "",
-        "## Mismatches",
+        "## Mismatches (Dev & Team-Authored Eval)",
         "",
     ]
     if not all_mismatches:
-        lines.append("No mismatches observed across the 4 dev cases or 8 team-authored eval cases.")
+        lines.append("No mismatches observed across the 4 development cases or 8 team-authored eval cases.")
     else:
         for m in all_mismatches:
             lines.append(
@@ -270,12 +347,17 @@ def main() -> int:
                 f"(clauses `{m['expected_clauses']}`), got `{m['actual_decision']}`/`{m['actual_route']}` "
                 f"(clauses `{m['actual_clauses']}`). Cause: {m['cause']}"
             )
+
+    lines.extend(["", "## Remaining Robustness Gaps & Causes", ""])
+    for gap in remaining_known_gaps:
+        lines.append(f"- {gap}")
+
     lines.extend(
         [
             "",
             "## Scope & Limitations",
             "",
-            "- `data/eval-split/` consists of team-authored synthetic cases created after rule development, not an independent real-world benchmark.",
+            "- `data/eval-split/` and `data/robustness-split/` are team-authored synthetic cases, not independent external benchmarks.",
             "- Fraud precision/recall/F1 and calibration are not measured.",
         ]
     )

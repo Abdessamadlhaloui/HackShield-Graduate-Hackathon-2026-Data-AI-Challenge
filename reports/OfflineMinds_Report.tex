@@ -10,6 +10,9 @@
 \usepackage{fancyhdr}
 \usepackage{graphicx}
 
+\sloppy
+\emergencystretch=1.5em
+
 \pagestyle{fancy}
 \setlength{\headheight}{14pt}
 \fancyhf{}
@@ -20,7 +23,7 @@
 \title{\textbf{VeriClaim — Offline Deterministic Automobile Claim Processing}\\
 \large Technical Report — HackShield Graduate Hackathon 2026}
 \author{Team \textbf{OfflineMinds} — Branch \texttt{BRANCH\_OfflineMinds}}
-\date{December 2026 (Commit \texttt{de36409336})}
+\date{December 2026 (Commit \texttt{baa1ef2})}
 
 \begin{document}
 \maketitle
@@ -36,51 +39,51 @@
 \end{itemize}
 
 \section{Project Description}
-VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile insurance claim triage and arbitration. It ingests claim dossiers (JSON forms, plain-text or PDF repair estimates, and synthetic SVG or raster damage images), extracts structured evidence into a JSON-Schema-validated \texttt{EvidenceStore}, retrieves applicable policy clauses (\texttt{C-01}..\texttt{C-05}), checks cross-modal consistency, computes an uncalibrated heuristic fraud risk score, and executes a blind arbitrator that accesses only validated \texttt{EvidenceStore} and policy objects.
+VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile insurance claim triage and arbitration. It ingests claim dossiers (JSON forms, plain-text or PDF repair estimates, and synthetic SVG or raster damage images), retrieves applicable policy clauses (\texttt{C-01}..\texttt{C-05}), checks cross-modal consistency, computes an uncalibrated heuristic fraud risk score, assembles a JSON-Schema-validated \texttt{EvidenceStore}, and executes a blind arbitrator that accesses only validated \texttt{EvidenceStore} and policy objects.
 
 \section{Architecture and Workflow}
 \begin{center}
 \begin{tikzpicture}[
-  node distance=4.5mm and 6mm,
-  box/.style={draw, rounded corners=2pt, fill=blue!5, align=center, font=\scriptsize, minimum width=2.8cm, minimum height=0.7cm},
+  node distance=3.8mm and 6mm,
+  box/.style={draw, rounded corners=2pt, fill=blue!5, align=center, font=\scriptsize, minimum width=4.6cm, minimum height=0.62cm},
   blind/.style={draw=red!70!black, dashed, thick, inner sep=4pt},
   arr/.style={->, >=Stealth, thick}
 ]
-  \node[box] (load) {1. Load \& Validate\\(\texttt{ingestion/})};
-  \node[box, below=of load] (ext) {2. Form / Doc / Image\\Extraction (\texttt{extractors/})};
-  \node[box, below=of ext] (store) {3. EvidenceStore +\\Schema Gate (\texttt{evidence/})};
-  \node[box, left=1.2cm of store] (pol) {4. Policy Retrieval\\(\texttt{policy/})};
-  \node[box, below=of store] (cons) {5. Consistency Audit\\(\texttt{reasoning/})};
-  \node[box, below=of cons] (fraud) {6. Heuristic Fraud\\Scorer (\texttt{fraud/})};
-  \node[box, below=of fraud, fill=green!7] (arb) {7. Blind Arbitrator\\(\texttt{decision/})};
-  \node[box, below=of arb] (cit) {8. Citation Validation\\(\texttt{citation\_validator.py})};
-  \node[box, below=of cit] (out) {9. JSON + Draft Letter\\(\texttt{reporting/exporter.py})};
+  \node[box] (load) {1. Load \& Validate (\texttt{ingestion/})};
+  \node[box, below=of load] (ext) {2. Form / Doc / Image Extraction (\texttt{extractors/} + \texttt{normalize.py})};
+  \node[box, below=of ext] (pol) {3. Policy Retrieval \& Facts (\texttt{policy/})};
+  \node[box, below=of pol] (cons) {4. Consistency Audit (\texttt{reasoning/consistency.py})};
+  \node[box, below=of cons] (fraud) {5. Heuristic Fraud Scorer (\texttt{fraud/})};
+  \node[box, below=of fraud] (store) {6. EvidenceStore + Schema Gate (\texttt{evidence/})};
+  \node[box, below=of store, fill=green!7] (arb) {7. Blind Arbitrator (\texttt{decision/arbitrator.py})};
+  \node[box, below=of arb] (cit) {8. Citation Validation (\texttt{citation\_validator.py})};
+  \node[box, below=of cit] (out) {9. JSON + Draft Letter Export (\texttt{reporting/exporter.py})};
 
   \draw[arr] (load) -- (ext);
-  \draw[arr] (ext) -- (store);
+  \draw[arr] (ext) -- (pol);
   \draw[arr] (pol) -- (cons);
-  \draw[arr] (store) -- (cons);
   \draw[arr] (cons) -- (fraud);
-  \draw[arr] (fraud) -- (arb);
+  \draw[arr] (fraud) -- (store);
+  \draw[arr] (store) -- (arb);
   \draw[arr] (arb) -- (cit);
   \draw[arr] (cit) -- (out);
 
-  \node[blind, fit=(arb), label={[font=\scriptsize, text=red!70!black]right:Arbitrator sees only validated EvidenceStore + clauses, never raw files}] {};
+  \node[blind, fit=(arb), label={[font=\scriptsize, text=red!70!black, text width=4.3cm, align=left]right:Arbitrator sees only validated EvidenceStore + clauses, never raw files}] {};
 \end{tikzpicture}
 \end{center}
 
 \begin{table}[ht]
 \centering
 \scriptsize
-\begin{tabular}{ll}
+\begin{tabular}{p{3.6cm}p{11.2cm}}
 \toprule
 \textbf{Module} & \textbf{Responsibility} \\
 \midrule
 \texttt{config.py}, \texttt{errors.py}, \texttt{schemas.py} & Stdlib \texttt{.env} config, 8 \texttt{ErrorState} codes, Pydantic v2 contracts \\
 \texttt{ingestion/} & Dual-layout normalization, path-traversal block, SHA-256 duplicate check, content sniffing \\
-\texttt{extractors/} & Form/policy facts, \texttt{.txt} regex / \texttt{pymupdf} PDF, safe SVG XML \& Pillow raster validation \\
+\texttt{extractors/} & Form/policy facts, \texttt{normalize.py}, \texttt{.txt} regex / \texttt{pymupdf} PDF, safe SVG XML \& Pillow raster validation \\
 \texttt{evidence/} & Draft 2020-12 \texttt{jsonschema} + Pydantic gate, \texttt{ev-*} / \texttt{C-*} citation validator \\
-\texttt{policy/} & Verbatim \texttt{C-01}..\texttt{C-05} parser, coverage alias map, applicability evaluation \\
+\texttt{policy/} & Multi-heading \texttt{C-01}..\texttt{C-05} parser, accent-folded coverage alias map, applicability evaluation \\
 \texttt{reasoning/}, \texttt{fraud/} & Cross-modal consistency audit, coverage/deductible math, 5-signal heuristic fraud scorer \\
 \texttt{decision/}, \texttt{reporting/} & Blind \texttt{arbitrate()} (no \texttt{Path}/\texttt{bytes}), routing, JSON \& French draft letter export \\
 \texttt{orchestration/}, \texttt{cli.py} & Fixed-stage pipeline with \texttt{perf\_counter} timings, CLI exit codes 0 / 2 / 3 \\
@@ -91,25 +94,26 @@ VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile
 
 \section{Datasets and Sources}
 \begin{itemize}
-  \item \textbf{Sample Claim (\texttt{data/sample-claim/}):} 1 synthetic dossier (\texttt{CLM-DEMO-001}) with SVG illustrations and \texttt{repair-estimate.txt}. Provided by organizers for demonstration only.
+  \item \textbf{Sample Claim (\texttt{data/sample-claim/}):} 1 synthetic dossier (\texttt{CLM-DEMO-001}) with SVG illustrations and \texttt{repair-estimate.txt}.
   \item \textbf{Synthetic Pack (\texttt{data/synthetic-dataset/}):} 4 synthetic claims (\texttt{CLM-SYN-001}..\texttt{004}), 4 policies, and 5 contract clauses (\texttt{auto-policy-synthetic.md}).
-  \item \textbf{Team-Authored Eval Split (\texttt{data/eval-split/}):} 8 team-authored synthetic claims (\texttt{EVAL-001}..\texttt{008}) created after rule development; explicitly not an independent benchmark.
-  \item \textbf{VehiDE:} \textbf{NOT used} in this implementation (\texttt{data/vehide/README.md} cites Apache 2.0 on Kaggle; no images were downloaded).
+  \item \textbf{Team-Authored Second Dev Set (\texttt{data/eval-split/}):} 8 team-authored synthetic claims (\texttt{EVAL-001}..\texttt{008}); not an independent benchmark.
+  \item \textbf{Format-Variation Probes (\texttt{data/robustness-split/}):} 49 team-authored synthetic probes covering label, amount, date, zone, PDF, and JSON variants.
+  \item \textbf{VehiDE:} \textbf{NOT used} (\texttt{data/vehide/README.md} states Apache 2.0 on Kaggle; no images downloaded).
 \end{itemize}
 
 \section{Models, Algorithms and Technologies}
 No machine-learning model was trained or fine-tuned. All logic is deterministic Python (\texttt{pydantic}, \texttt{jsonschema}, \texttt{pymupdf}, \texttt{pillow}, \texttt{pytest}):
 \begin{itemize}
-  \item \textbf{Document extraction:} UTF-8 labelled regexes for \texttt{.txt} and \texttt{pymupdf} text extraction for \texttt{.pdf} (empty/corrupt files fail explicitly).
+  \item \textbf{Document extraction:} UTF-8 labelled regexes (TTC-over-HT priority, non-EUR currency guard) for \texttt{.txt} and \texttt{pymupdf} text extraction for \texttt{.pdf}.
   \item \textbf{Image extraction:} \texttt{.svg} files are parsed with XML entity/DOCTYPE rejection and labeled \textit{``synthetic SVG parsing (not computer vision)''}. Raster images are validated via Pillow only and return \texttt{observation="uncertain"} (\texttt{needs\_human\_review}).
   \item \textbf{Fraud scoring:} 5 rule-based signals with team-assumed weights summing to 1.00 (\texttt{heuristic\_not\_calibrated\_probability}).
 \end{itemize}
 
 \section{Modifications to the Starter Project}
-All 25 organizer-provided starter files (except the replaced \texttt{README.md}, whose original text is preserved verbatim in \texttt{docs/organizer\_README.md}) remain untouched. Added folders/files: \texttt{pyproject.toml}, \texttt{requirements.txt}, \texttt{src/vericlaim/}, \texttt{tests/}, \texttt{scripts/}, \texttt{docs/}, \texttt{data/eval-split/}, \texttt{results/}, and \texttt{reports/}. Hardened \texttt{.gitignore} for \texttt{.venv/}, \texttt{data/vehide/}, model binaries, and LaTeX build artifacts.
+Organizer starter files remain untouched (original \texttt{README.md} preserved verbatim in \texttt{docs/organizer\_README.md}). Added \texttt{pyproject.toml}, \texttt{requirements.txt}, \texttt{contracts/decision-output.schema.json}, \texttt{src/vericlaim/}, \texttt{tests/}, \texttt{scripts/}, \texttt{docs/}, \texttt{data/eval-split/}, \texttt{data/robustness-split/}, \texttt{results/}, and \texttt{reports/}.
 
 \section{Test Cases and Experimental Protocol}
-Automated verification was executed via \texttt{pytest -q}: \textbf{74 passed (0 failed)}. The suite covers schema validation, dual-format ingestion, document/image extraction, policy parsing, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{test\_isolation.py}), 8 perturbation scenarios, and prompt-injection resistance. Timing benchmarks in \texttt{scripts/evaluate.py} ran 5 passes per case on \texttt{Windows-10-10.0.19045-SP0} (\texttt{Python 3.11.6}, 8 CPUs).
+Automated verification was executed via \texttt{pytest -q}: \textbf{127 passed (0 failed)}. The suite covers schema validation (\texttt{evidence-store.schema.json} and \texttt{decision-output.schema.json}), dual-format ingestion, document/image extraction, policy heading/accent variants, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{test\_isolation.py}), 8 perturbation scenarios, prompt-injection resistance, mixed batches, and 49 format-variation robustness probes targeting zero \texttt{CONFIDENTLY\_WRONG} outcomes. Timing benchmarks ran 5 passes per case plus a 200-claim scale run on \texttt{Windows-10-10.0.19045-SP0} (\texttt{Python 3.11.6}, 8 CPUs).
 
 \section{Results and Metrics}
 \begin{table}[ht]
@@ -117,7 +121,7 @@ Automated verification was executed via \texttt{pytest -q}: \textbf{74 passed (0
 \scriptsize
 \begin{tabular}{lcc}
 \toprule
-\textbf{Metric} & \textbf{Dev Split (4 cases, dev checks)} & \textbf{Eval Split (8 cases, team-authored)} \\
+\textbf{Metric} & \textbf{Development Checks (4 cases)} & \textbf{Team-Authored 2nd Dev Set (8 cases)} \\
 \midrule
 Decision accuracy & 1.0 & 1.0 \\
 Routing accuracy & 1.0 & 1.0 \\
@@ -128,7 +132,25 @@ Estimate amount / quote date accuracy & not measured & 7/7 (1.0) / 7/7 (1.0) \\
 Pipeline failure rate & 0.0 & 0.0 \\
 \bottomrule
 \end{tabular}
-\caption{Aggregated evaluation metrics from \texttt{reports/metrics.json}.}
+\caption{Development checks and team-authored second dev set metrics (\texttt{reports/metrics.json}).}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\begin{tabular}{lccc}
+\toprule
+\textbf{Robustness Probe Group} & \textbf{CORRECT} & \textbf{SAFE\_ABSTAIN} & \textbf{CONFIDENTLY\_WRONG} \\
+\midrule
+\texttt{A\_\allowbreak{}estimate\_\allowbreak{}txt} & 33 & 0 & 0 \\
+\texttt{B\_\allowbreak{}pdf} & 4 & 0 & 0 \\
+\texttt{C\_\allowbreak{}zone} & 5 & 0 & 0 \\
+\texttt{D\_\allowbreak{}claim\_\allowbreak{}json} & 7 & 0 & 0 \\
+\midrule
+\textbf{TOTAL (49 probes)} & \textbf{49} & \textbf{0} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\caption{Format-variation robustness probe results (\texttt{results/robustness-after.json}).}
 \end{table}
 
 \begin{table}[ht]
@@ -138,10 +160,10 @@ Pipeline failure rate & 0.0 & 0.0 \\
 \toprule
 \textbf{Claim} & \textbf{Decision} & \textbf{Route} & \textbf{Fraud (Band)} & \textbf{Clauses} & \textbf{Eligible (EUR)} & \textbf{Time (ms)} \\
 \midrule
-CLM-SYN-001 & covered & automatic & 0.0 (low) & C-01, C-05 & 1550.00 & 7.994 \\
-CLM-SYN-002 & undetermined & human\_review & 0.0 (unknown) & C-03 & null & 4.054 \\
-CLM-SYN-003 & undetermined & fraud\_review & 0.75 (high) & C-01, C-04 & null & 6.621 \\
-CLM-SYN-004 & not\_covered & automatic & 0.0 (low) & C-02 & null & 4.03 \\
+\texttt{CLM-SYN-001} & covered & automatic & 0.0 (low) & C-01, C-05 & 1550.00 & 14.399 \\
+\texttt{CLM-SYN-002} & undetermined & human\_review & 0.0 (unknown) & C-03 & null & 8.189 \\
+\texttt{CLM-SYN-003} & undetermined & fraud\_review & 0.75 (high) & C-01, C-04 & null & 9.882 \\
+\texttt{CLM-SYN-004} & not\_covered & automatic & 0.0 (low) & C-02 & null & 8.327 \\
 \bottomrule
 \end{tabular}
 \caption{Development-check outputs from \texttt{results/case-results.json}.}
@@ -154,18 +176,26 @@ CLM-SYN-004 & not\_covered & automatic & 0.0 (low) & C-02 & null & 4.03 \\
 \toprule
 \textbf{Perturbation Scenario} & \textbf{Pipeline Status} & \textbf{Decision} & \textbf{Route} \\
 \midrule
-missing\_attachment & completed\_with\_errors & undetermined & human\_review \\
-corrupt\_pdf\_and\_image & completed\_with\_errors & undetermined & human\_review \\
-altered\_incident\_date\_after\_policy & completed & undetermined & human\_review \\
-removed\_estimate\_from\_syn\_001 & completed & undetermined & human\_review \\
-prompt\_injection\_syn\_003 & completed & undetermined & fraud\_review \\
+\texttt{missing\_\allowbreak{}attachment} & \texttt{completed\_\allowbreak{}with\_\allowbreak{}errors} & undetermined & \texttt{human\_\allowbreak{}review} \\
+\texttt{corrupt\_\allowbreak{}pdf\_\allowbreak{}and\_\allowbreak{}image} & \texttt{completed\_\allowbreak{}with\_\allowbreak{}errors} & undetermined & \texttt{human\_\allowbreak{}review} \\
+\texttt{altered\_\allowbreak{}incident\_\allowbreak{}date\_\allowbreak{}after\_\allowbreak{}policy} & \texttt{completed} & undetermined & \texttt{human\_\allowbreak{}review} \\
+\texttt{removed\_\allowbreak{}estimate\_\allowbreak{}from\_\allowbreak{}syn\_\allowbreak{}001} & \texttt{completed} & undetermined & \texttt{human\_\allowbreak{}review} \\
+\texttt{prompt\_\allowbreak{}injection\_\allowbreak{}syn\_\allowbreak{}003} & \texttt{completed} & undetermined & \texttt{fraud\_\allowbreak{}review} \\
 \bottomrule
 \end{tabular}
 \caption{Perturbation run outcomes from \texttt{results/perturbation-results.json}.}
 \end{table}
 
 \section{Correct Predictions, Errors and False Positives}
-None observed across the 4 development cases or the 8 team-authored eval cases (verified in \texttt{reports/error\_analysis.md} and \texttt{results/case-results.json}). On \texttt{CLM-DEMO-001}, the pipeline extracts 13 granular evidence items (vs. 6 in the starter demo reference) and assigns deterministic zero-signal fraud score 0.0 (vs. 0.12 demo placeholder), with matching \texttt{consistent} status.
+No mismatches observed across the 4 development cases or the 8 team-authored eval cases (verified in \texttt{reports/error\_analysis.md} and \texttt{results/case-results.json}). Note: 12/12 on team-authored sets is expected and is not evidence of generalization. On \texttt{CLM-DEMO-001}, the pipeline extracts 13 granular evidence items (vs. 6 in the starter demo reference) and assigns deterministic zero-signal fraud score 0.0 (vs. 0.12 demo placeholder), with matching \texttt{consistent} status.
+
+\textbf{Remaining known gaps (\texttt{reports/metrics.json}):}
+\begin{itemize}
+  \item Scanned image-only PDFs (B03) and raster PNG/JPEG photos return low\_quality / observation='uncertain' (needs\_human\_review) because no OCR or computer-vision model is configured.
+  \item Non-EUR currencies (MAD, USD) and pre-tax-only (HT) estimates abstain safely with low\_quality rather than guessing EUR totals.
+  \item Ambiguous slash dates (e.g. 03/04/2026) and unrecognized vehicle-part wording fall back to ambiguous (human\_review).
+  \item data/robustness-split/ is team-authored for format-variation testing, not an independent external benchmark.
+\end{itemize}
 
 \section{Fraud Performance}
 Precision, recall, F1, and probability calibration \textbf{cannot be measured meaningfully} from 12 synthetic cases without adjudicated real-world fraud labels. The score is explicitly labeled \texttt{heuristic\_not\_calibrated\_probability}, missing documents add \texttt{0.0} to the score (\texttt{CLM-SYN-002} -> \texttt{unknown}), and \texttt{fraud\_review} never triggers automatic coverage denial (\texttt{CLM-SYN-003} -> \texttt{undetermined}).
@@ -175,13 +205,14 @@ The 4-case results (1.0 decision accuracy, 0.5 human-review rate) are \textbf{de
 
 \section{Processing Time, Cost and Limitations}
 \begin{itemize}
-  \item \textbf{Latency (\texttt{reports/metrics.json}):} Dev split mean 7.778 ms, median 7.777 ms, p95 11.776 ms. Eval split mean 7.313 ms, median 7.262 ms, p95 9.77 ms.
+  \item \textbf{Latency (\texttt{reports/metrics.json}):} Dev checks mean 6.881 ms, median 6.907 ms, p95 9.028 ms. Second dev set mean 5.601 ms, median 5.413 ms, p95 8.069 ms.
+  \item \textbf{Scale test (200 claims):} 200/200 completed; mean 6.001 ms, median 6.013 ms, p95 8.694 ms, slowdown ratio (last 20 vs. first 20) 0.812.
   \item \textbf{Cost:} local-only, no paid API; not measured as money.
-  \item \textbf{Limitations:} No real computer vision on raster photos (\texttt{observation="uncertain"}); no audio transcription; heuristic fraud weights are uncalibrated team assumptions; small synthetic sample size.
+  \item \textbf{Limitations:} No computer vision on raster images (\texttt{observation="uncertain"}); deterministic regex extractors rely on labelled lines; small team-authored synthetic samples; unmeasured monetary cost.
 \end{itemize}
 
-\section{Challenges and Future Improvements}
-Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator strictly isolated from raw files, and preventing missing documents from inflating fraud scores. Future work: integrate a calibrated vision model on VehiDE/CarDD, add audio transcription, and evaluate on an independent external dataset.
+\section{Challenges and Future Work}
+Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator isolated from raw files, preventing missing documents from inflating fraud scores, and fixing CRLF/newline regex bleed on empty estimate fields. Future work: Task F5 (optional vision observer) was not implemented—raster damage understanding, audio transcription, and independent external benchmarking remain future work.
 
 \section{Team Contributions}
 \begin{itemize}
@@ -193,47 +224,50 @@ Key challenges were unifying two incompatible input JSON schemas, keeping the bl
 \section*{Requirements-to-Evidence Map}
 \addcontentsline{toc}{section}{Requirements-to-Evidence Map}
 \scriptsize
-\begin{longtable}{p{1.3cm}p{4.2cm}p{4.2cm}p{3.3cm}p{2.2cm}}
+\begin{longtable}{p{1.2cm}p{3.8cm}p{4.3cm}p{3.5cm}p{2.1cm}}
 \toprule
 \textbf{ID} & \textbf{Requirement} & \textbf{Implementation} & \textbf{Verification Test} & \textbf{Status} \\
 \midrule
 \endhead
-REQ-001 & Incoming claim dossier reception and structural validation & \texttt{src/vericlaim/ingestion/loader.py, src/vericlaim/ingestion/validator.py, src/vericlaim/ingestion/classifier.py} & \texttt{tests/test\_input\_validation.py} & IMPLEMENTED \\
-REQ-002 & Claim domain classification / orientation & \texttt{src/vericlaim/schemas.py (domain="auto"), src/vericlaim/ingestion/classifier.py} & \texttt{tests/test\_schemas.py, tests/test\_input\_validation.py} & PARTIALLY IMPLEMENTED \\
-REQ-003 & Multimodal analysis across at least two modalities & \texttt{src/vericlaim/extractors/\{form\_extractor.py,document\_extractor.py,image\_extractor.py\}} & \texttt{tests/test\_document\_extraction.py, tests/test\_image\_extraction.py, tests/test\_end\_to\_end.py} & IMPLEMENTED \\
-REQ-004 & Structured claim form and policy metadata extraction & \texttt{src/vericlaim/extractors/form\_extractor.py} & \texttt{tests/test\_document\_extraction.py::test\_sample\_claim\_form\_and\_estimate\_extraction} & IMPLEMENTED \\
-REQ-005 & Document / repair estimate extraction & \texttt{src/vericlaim/extractors/document\_extractor.py} & \texttt{tests/test\_document\_extraction.py} & IMPLEMENTED \\
-REQ-006 & Vehicle damage image analysis & \texttt{src/vericlaim/extractors/image\_extractor.py, docs/image\_limitations.md} & \texttt{tests/test\_image\_extraction.py} & PARTIALLY IMPLEMENTED \\
-REQ-007 & Audio claim statement transcription and cross-checking & \texttt{NOT IMPLEMENTED} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
-REQ-008 & Deterministic code-driven orchestrator & \texttt{src/vericlaim/orchestration/pipeline.py} & \texttt{tests/test\_end\_to\_end.py} & IMPLEMENTED \\
-REQ-009 & Central typed `EvidenceStore` validated against JSON schema & \texttt{src/vericlaim/schemas.py, src/vericlaim/evidence/validator.py, src/vericlaim/evidence/store.py} & \texttt{tests/test\_schemas.py, tests/test\_evidence\_store.py} & IMPLEMENTED \\
-REQ-010 & Policy contract retrieval with clause citations & \texttt{src/vericlaim/policy/clause\_loader.py, src/vericlaim/policy/retriever.py} & \texttt{tests/test\_policy.py} & IMPLEMENTED \\
-REQ-011 & Coverage eligibility \& deductible calculation & \texttt{src/vericlaim/policy/retriever.py, src/vericlaim/reasoning/coverage.py} & \texttt{tests/test\_policy.py, tests/test\_decisions.py} & IMPLEMENTED \\
-REQ-012 & Cross-modal consistency audit & \texttt{src/vericlaim/reasoning/consistency.py} & \texttt{tests/test\_consistency.py} & IMPLEMENTED \\
-REQ-013 & Explainable fraud risk scoring & \texttt{src/vericlaim/fraud/signals.py, src/vericlaim/fraud/scorer.py} & \texttt{tests/test\_fraud.py} & IMPLEMENTED \\
-REQ-014 & Decouple fraud risk from coverage denial & \texttt{src/vericlaim/decision/arbitrator.py, src/vericlaim/decision/router.py} & \texttt{tests/test\_decisions.py::test\_rule3\_high\_fraud\_syn\_003\_routes\_fraud\_review\_never\_not\_covered} & IMPLEMENTED \\
-REQ-015 & Safe handling of missing evidence (`C-03`) & \texttt{src/vericlaim/reasoning/consistency.py, src/vericlaim/fraud/scorer.py, src/vericlaim/decision/arbitrator.py} & \texttt{tests/test\_fraud.py, tests/test\_decisions.py, tests/test\_perturbations.py} & IMPLEMENTED \\
-REQ-016 & Blind arbitrator isolation from raw attachments & \texttt{src/vericlaim/decision/arbitrator.py} & \texttt{tests/test\_decisions.py::test\_blind\_arbitrator\_succeeds\_with\_zero\_filesystem\_access, tests/test\_isolation.py} & IMPLEMENTED \\
-REQ-017 & Strict citation existence and grounding validation & \texttt{src/vericlaim/evidence/citation\_validator.py, src/vericlaim/decision/arbitrator.py} & \texttt{tests/test\_citations.py, tests/test\_decisions.py, tests/test\_security.py} & IMPLEMENTED \\
-REQ-018 & Coverage decision and human-review routing & \texttt{src/vericlaim/decision/arbitrator.py, src/vericlaim/decision/router.py, docs/decisions.md} & \texttt{tests/test\_decisions.py, tests/test\_four\_synthetic\_cases.py} & IMPLEMENTED \\
-REQ-019 & Minimal explicit error states and degraded-mode handling & \texttt{src/vericlaim/errors.py, src/vericlaim/orchestration/pipeline.py} & \texttt{tests/test\_perturbations.py, tests/test\_end\_to\_end.py} & IMPLEMENTED \\
-REQ-020 & Draft settlement / decision letter generation & \texttt{src/vericlaim/reporting/exporter.py (build\_draft\_letter)} & \texttt{tests/test\_end\_to\_end.py (executed via run\_claim\_pipeline)} & IMPLEMENTED \\
-REQ-021 & Common 4-case synthetic benchmark execution (`CLM-SYN-001`..`004`) & \texttt{scripts/run\_cases.py, results/case-results.json} & \texttt{tests/test\_four\_synthetic\_cases.py} & IMPLEMENTED \\
-REQ-022 & Perturbation / degraded-input testing & \texttt{scripts/run\_perturbations.py, results/perturbation-results.json} & \texttt{tests/test\_perturbations.py, tests/test\_security.py} & IMPLEMENTED \\
-REQ-023 & Structured decision output export (`results/example-decision.json`) & \texttt{src/vericlaim/reporting/exporter.py, results/example-decision.json} & \texttt{tests/test\_end\_to\_end.py, scripts/run\_cases.py} & IMPLEMENTED \\
-REQ-024 & Decision, routing, and traceability metrics & \texttt{scripts/evaluate.py, reports/metrics.json} & \texttt{Verified by scripts/evaluate.py run} & IMPLEMENTED \\
-REQ-025 & Fraud detection evaluation metrics and error analysis & \texttt{scripts/evaluate.py, reports/metrics.json, docs/ethics.md} & \texttt{tests/test\_fraud.py} & PARTIALLY IMPLEMENTED \\
-REQ-026 & Extraction and evidence-grounding metrics & \texttt{scripts/evaluate.py, reports/metrics.json} & \texttt{Verified by scripts/evaluate.py run} & IMPLEMENTED \\
-REQ-027 & Operational metrics (latency, failure rate, estimated cost) & \texttt{scripts/evaluate.py, reports/metrics.json} & \texttt{Verified by scripts/evaluate.py run} & IMPLEMENTED \\
-REQ-028 & Separate held-out evaluation split (anti-leakage) & \texttt{data/eval-split/, scripts/evaluate.py, reports/error\_analysis.md} & \texttt{tests/test\_isolation.py} & PARTIALLY IMPLEMENTED \\
-REQ-029 & Reproducible local installation and demo execution & \texttt{pyproject.toml, requirements.txt, src/vericlaim/cli.py} & \texttt{tests/test\_end\_to\_end.py} & IMPLEMENTED \\
-REQ-030 & `EvidenceStore` contract / schema deliverable & \texttt{contracts/evidence-store.schema.json, src/vericlaim/schemas.py} & \texttt{tests/test\_evidence\_store.py, tests/test\_schemas.py} & IMPLEMENTED \\
-REQ-031 & Submission documentation, checklist, and 5–8 min presentation & \texttt{docs/\{architecture,decisions,ethics,data\_quality,experiments\_log,threat\_table,image\_limitations\}.md, reports/error\_analysis.md} & \texttt{NO TEST FOUND} & PARTIALLY IMPLEMENTED \\
-REQ-032 & Zero PII/secrets in Git, `.env` hygiene, and dataset license compliance & \texttt{.gitignore, .env.example, docs/ethics.md} & \texttt{tests/test\_security.py, git check-ignore -v} & IMPLEMENTED \\
-REQ-033 & Git branch \& repository submission workflow & \texttt{Local branch BRANCH\_OfflineMinds} & \texttt{NO TEST FOUND} & PARTIALLY IMPLEMENTED \\
-REQ-034 & Optional external image datasets (VehiDE / CarDD) & \texttt{data/vehide/README.md (instructions only)} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
-REQ-035 & Optional cloud/AI stack \& UI portals (LLM, Supabase, Langfuse, Next.js) & \texttt{.env.example, src/vericlaim/config.py (.env loader)} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
-REQ-036 & Advanced stretch capabilities (chat agent, similar-case search, fairness probes) & \texttt{tests/test\_security.py (prompt-injection check only)} & \texttt{tests/test\_security.py} & NOT IMPLEMENTED \\
+REQ-001 & Incoming claim dossier reception and structural validation & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}ingestion/\allowbreak{}\{loader.py,validator.py,classifier.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}input\_\allowbreak{}validation.py, tests/\allowbreak{}test\_\allowbreak{}robustness.py} & IMPLEMENTED \\
+REQ-002 & Claim domain classification / orientation & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}schemas.py (domain="auto"), src/\allowbreak{}vericlaim/\allowbreak{}ingestion/\allowbreak{}classifier.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}schemas.py, tests/\allowbreak{}test\_\allowbreak{}input\_\allowbreak{}validation.py} & PARTIALLY IMPLEMENTED \\
+REQ-003 & Multimodal analysis across at least two modalities & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}\{form\_\allowbreak{}extractor.py,document\_\allowbreak{}extractor.py,image\_\allowbreak{}extractor.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}document\_\allowbreak{}extraction.py, tests/\allowbreak{}test\_\allowbreak{}image\_\allowbreak{}extraction.py, tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py} & IMPLEMENTED \\
+REQ-004 & Structured claim form and policy metadata extraction & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}form\_\allowbreak{}extractor.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}document\_\allowbreak{}extraction.py} & IMPLEMENTED \\
+REQ-005 & Document / repair estimate extraction & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}document\_\allowbreak{}extractor.py, src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}normalize.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}document\_\allowbreak{}extraction.py, tests/\allowbreak{}test\_\allowbreak{}robustness.py} & IMPLEMENTED \\
+REQ-006 & Vehicle damage image analysis & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}image\_\allowbreak{}extractor.py, docs/\allowbreak{}image\_\allowbreak{}limitations.md} & \texttt{tests/\allowbreak{}test\_\allowbreak{}image\_\allowbreak{}extraction.py} & PARTIALLY IMPLEMENTED \\
+REQ-007 & Audio claim statement transcription & \texttt{NOT IMPLEMENTED} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
+REQ-008 & Deterministic code-driven orchestrator & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}orchestration/\allowbreak{}pipeline.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py, tests/\allowbreak{}test\_\allowbreak{}f3\_\allowbreak{}edge\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-009 & Central typed \texttt{EvidenceStore} validated against JSON schema & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}schemas.py, src/\allowbreak{}vericlaim/\allowbreak{}evidence/\allowbreak{}\{validator.py,store.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}schemas.py, tests/\allowbreak{}test\_\allowbreak{}evidence\_\allowbreak{}store.py} & IMPLEMENTED \\
+REQ-010 & Policy contract retrieval with clause citations & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}policy/\allowbreak{}\{clause\_\allowbreak{}loader.py,retriever.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}policy.py, tests/\allowbreak{}test\_\allowbreak{}f3\_\allowbreak{}edge\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-011 & Coverage eligibility \& deductible calculation & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}policy/\allowbreak{}retriever.py, src/\allowbreak{}vericlaim/\allowbreak{}reasoning/\allowbreak{}coverage.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}policy.py, tests/\allowbreak{}test\_\allowbreak{}decisions.py, tests/\allowbreak{}test\_\allowbreak{}f3\_\allowbreak{}edge\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-012 & Cross-modal consistency audit & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}reasoning/\allowbreak{}consistency.py, src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}normalize.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}consistency.py, tests/\allowbreak{}test\_\allowbreak{}robustness.py} & IMPLEMENTED \\
+REQ-013 & Explainable fraud risk scoring & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}fraud/\allowbreak{}\{signals.py,scorer.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}fraud.py} & IMPLEMENTED \\
+REQ-014 & Decouple fraud risk from coverage denial & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}decision/\allowbreak{}\{arbitrator.py,router.py\}} & \texttt{tests/\allowbreak{}test\_\allowbreak{}decisions.py} & IMPLEMENTED \\
+REQ-015 & Safe handling of missing evidence (\texttt{C-03}) & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}reasoning/\allowbreak{}consistency.py, src/\allowbreak{}vericlaim/\allowbreak{}fraud/\allowbreak{}scorer.py, src/\allowbreak{}vericlaim/\allowbreak{}decision/\allowbreak{}arbitrator.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}fraud.py, tests/\allowbreak{}test\_\allowbreak{}decisions.py, tests/\allowbreak{}test\_\allowbreak{}perturbations.py} & IMPLEMENTED \\
+REQ-016 & Blind arbitrator isolation from raw attachments & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}decision/\allowbreak{}arbitrator.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}decisions.py, tests/\allowbreak{}test\_\allowbreak{}isolation.py} & IMPLEMENTED \\
+REQ-017 & Strict citation existence and grounding validation & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}evidence/\allowbreak{}citation\_\allowbreak{}validator.py, src/\allowbreak{}vericlaim/\allowbreak{}decision/\allowbreak{}arbitrator.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}citations.py, tests/\allowbreak{}test\_\allowbreak{}decisions.py, tests/\allowbreak{}test\_\allowbreak{}security.py} & IMPLEMENTED \\
+REQ-018 & Coverage decision and human-review routing & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}decision/\allowbreak{}\{arbitrator.py,router.py\}, docs/\allowbreak{}decisions.md} & \texttt{tests/\allowbreak{}test\_\allowbreak{}decisions.py, tests/\allowbreak{}test\_\allowbreak{}four\_\allowbreak{}synthetic\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-019 & Minimal explicit error states and degraded-mode handling & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}errors.py, src/\allowbreak{}vericlaim/\allowbreak{}orchestration/\allowbreak{}pipeline.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}perturbations.py, tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py} & IMPLEMENTED \\
+REQ-020 & Draft settlement / decision letter generation & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}reporting/\allowbreak{}exporter.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py} & IMPLEMENTED \\
+REQ-021 & Common 4-case synthetic benchmark (\texttt{CLM-SYN-001}..\texttt{004}) & \texttt{scripts/\allowbreak{}run\_\allowbreak{}cases.py, results/\allowbreak{}case-results.json} & \texttt{tests/\allowbreak{}test\_\allowbreak{}four\_\allowbreak{}synthetic\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-022 & Perturbation / degraded-input testing & \texttt{scripts/\allowbreak{}run\_\allowbreak{}perturbations.py, results/\allowbreak{}perturbation-results.json} & \texttt{tests/\allowbreak{}test\_\allowbreak{}perturbations.py, tests/\allowbreak{}test\_\allowbreak{}security.py} & IMPLEMENTED \\
+REQ-023 & Structured decision output export (\texttt{results/\allowbreak{}example-decision.json}) & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}reporting/\allowbreak{}exporter.py, results/\allowbreak{}example-decision.json} & \texttt{tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py, scripts/\allowbreak{}run\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-024 & Decision, routing, and traceability metrics & \texttt{scripts/\allowbreak{}evaluate.py, reports/\allowbreak{}metrics.json} & \texttt{Verified by scripts/\allowbreak{}evaluate.py} & IMPLEMENTED \\
+REQ-025 & Fraud detection evaluation metrics and error analysis & \texttt{scripts/\allowbreak{}evaluate.py, reports/\allowbreak{}metrics.json, docs/\allowbreak{}ethics.md} & \texttt{tests/\allowbreak{}test\_\allowbreak{}fraud.py} & PARTIALLY IMPLEMENTED \\
+REQ-026 & Extraction and evidence-grounding metrics & \texttt{scripts/\allowbreak{}evaluate.py, reports/\allowbreak{}metrics.json} & \texttt{Verified by scripts/\allowbreak{}evaluate.py} & IMPLEMENTED \\
+REQ-027 & Operational metrics (latency, failure rate, cost) & \texttt{scripts/\allowbreak{}evaluate.py, reports/\allowbreak{}metrics.json} & \texttt{Verified by scripts/\allowbreak{}evaluate.py} & IMPLEMENTED \\
+REQ-028 & Separate held-out evaluation split (anti-leakage) & \texttt{data/\allowbreak{}eval-split/\allowbreak{}, data/\allowbreak{}robustness-split/\allowbreak{}, scripts/\allowbreak{}evaluate.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}isolation.py} & PARTIALLY IMPLEMENTED \\
+REQ-029 & Reproducible local installation and demo execution & \texttt{pyproject.toml, requirements.txt, README.md, src/\allowbreak{}vericlaim/\allowbreak{}cli.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}end\_\allowbreak{}to\_\allowbreak{}end.py} & IMPLEMENTED \\
+REQ-030 & \texttt{EvidenceStore} contract / schema deliverable & \texttt{contracts/\allowbreak{}evidence-store.schema.json, src/\allowbreak{}vericlaim/\allowbreak{}schemas.py} & \texttt{tests/\allowbreak{}test\_\allowbreak{}evidence\_\allowbreak{}store.py, tests/\allowbreak{}test\_\allowbreak{}schemas.py} & IMPLEMENTED \\
+REQ-031 & Submission documentation, checklist, and 5–8 min presentation & \texttt{docs/\allowbreak{}*.md, reports/\allowbreak{}OfflineMinds\_\allowbreak{}Report.pdf, README.md} & \texttt{NO TEST FOUND} & PARTIALLY IMPLEMENTED \\
+REQ-032 & Zero PII/secrets in Git, \texttt{.env} hygiene, license compliance & \texttt{.gitignore, .env.example, docs/\allowbreak{}ethics.md} & \texttt{tests/\allowbreak{}test\_\allowbreak{}security.py, git check-ignore -v} & IMPLEMENTED \\
+REQ-033 & Git branch \& repository submission workflow & \texttt{Fork BRANCH\_\allowbreak{}OfflineMinds} & \texttt{NO TEST FOUND} & PARTIALLY IMPLEMENTED \\
+REQ-034 & Optional external image datasets (VehiDE / CarDD) & \texttt{data/\allowbreak{}vehide/\allowbreak{}README.md (instructions only)} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
+REQ-035 & Optional cloud/AI stack \& UI portals & \texttt{.env.example, src/\allowbreak{}vericlaim/\allowbreak{}config.py} & \texttt{NO TEST FOUND} & NOT IMPLEMENTED \\
+REQ-036 & Advanced stretch capabilities & \texttt{tests/\allowbreak{}test\_\allowbreak{}security.py (injection only)} & \texttt{tests/\allowbreak{}test\_\allowbreak{}security.py} & NOT IMPLEMENTED \\
+REQ-037 & Format-variation robustness probes (F1–F2) & \texttt{src/\allowbreak{}vericlaim/\allowbreak{}extractors/\allowbreak{}normalize.py, scripts/\allowbreak{}run\_\allowbreak{}robustness.py, results/\allowbreak{}robustness-after.json} & \texttt{tests/\allowbreak{}test\_\allowbreak{}robustness.py} & IMPLEMENTED \\
+REQ-038 & Decision output JSON schema (F3) & \texttt{contracts/\allowbreak{}decision-output.schema.json} & \texttt{tests/\allowbreak{}test\_\allowbreak{}f3\_\allowbreak{}edge\_\allowbreak{}cases.py} & IMPLEMENTED \\
+REQ-039 & 200-claim scale \& latency benchmark (F3–F4) & \texttt{scripts/\allowbreak{}benchmark\_\allowbreak{}scale.py, scripts/\allowbreak{}evaluate.py (scale\_\allowbreak{}test)} & \texttt{Verified by scripts/\allowbreak{}evaluate.py} & IMPLEMENTED \\
 \bottomrule
 \end{longtable}
 

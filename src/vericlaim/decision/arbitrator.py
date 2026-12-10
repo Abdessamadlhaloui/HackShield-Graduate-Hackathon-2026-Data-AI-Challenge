@@ -91,6 +91,7 @@ def arbitrate(
         or consistency.status in ("ambiguous", "inconsistent")
         or confidence < cfg.min_decision_confidence
         or fraud.risk_band in ("review", "high", "unknown")
+        or (policy_facts.has_unknown_coverage and not policy_facts.has_collision_coverage and not policy_facts.is_excluded_cause)
     ):
         decision_status = "undetermined"
         route, needs_review = determine_route(decision_status, consistency, fraud, cfg)

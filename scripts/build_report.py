@@ -20,7 +20,6 @@ _DEFAULT_PDFLATEX = Path(r"C:\Program Files\MiKTeX\miktex\bin\x64\pdflatex.exe")
 def tex_escape(value: Any) -> str:
     """Escape LaTeX special characters in arbitrary text."""
     text = str(value)
-    # Replace backslash first using a temporary token so inserted braces aren't re-escaped.
     text = text.replace("\\", "\x00TEXTBACKSLASH\x00")
     replacements = {
         "&": r"\&",
@@ -37,6 +36,29 @@ def tex_escape(value: Any) -> str:
         text = text.replace(ch, rep)
     text = text.replace("\x00TEXTBACKSLASH\x00", r"\textbackslash{}")
     return text
+
+
+def tex_breakable_code(value: Any) -> str:
+    """Escape text for \\texttt{...} and allow line breaks at / and _."""
+    escaped = tex_escape(value)
+    escaped = escaped.replace("/", r"/\allowbreak{}")
+    escaped = escaped.replace(r"\_", r"\_\allowbreak{}")
+    return rf"\texttt{{{escaped}}}"
+
+
+def tex_format_inline_code(value: Any) -> str:
+    """Convert markdown `code` spans to \\texttt{...} and escape surrounding prose."""
+    text = str(value)
+    parts: list[str] = []
+    pos = 0
+    for m in re.finditer(r"`([^`]+)`", text):
+        if m.start() > pos:
+            parts.append(tex_escape(text[pos : m.start()]))
+        parts.append(tex_breakable_code(m.group(1)))
+        pos = m.end()
+    if pos < len(text):
+        parts.append(tex_escape(text[pos:]))
+    return "".join(parts)
 
 
 def placeholder(label: str) -> str:
@@ -64,6 +86,20 @@ def _get(mapping: Any, *keys: str, default: str = "not measured") -> Any:
             print(f"WARNING: Missing key path {'/'.join(keys)}", file=sys.stderr)
             return default
     return cur
+
+
+def _get_short_git_commit(repo_root: Path) -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=repo_root,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+        ).strip()
+        return out or "unknown"
+    except Exception:
+        return "unknown"
 
 
 def _run_pytest_count(repo_root: Path) -> str:
@@ -122,6 +158,7 @@ def build_latex_source(repo_root: Path) -> str:
     metrics = _load_json(repo_root / "reports" / "metrics.json") or {}
     case_results = _load_json(repo_root / "results" / "case-results.json") or {}
     perturb_results = _load_json(repo_root / "results" / "perturbation-results.json") or []
+    rob_after = _load_json(repo_root / "results" / "robustness-after.json") or {}
     error_md_path = repo_root / "reports" / "error_analysis.md"
     error_md = (
         error_md_path.read_text(encoding="utf-8")
@@ -130,15 +167,17 @@ def build_latex_source(repo_root: Path) -> str:
     )
     req_rows = _parse_requirements_table(repo_root / "docs" / "requirements_map.md")
     pytest_summary = _run_pytest_count(repo_root)
+    short_commit = tex_escape(_get_short_git_commit(repo_root))
 
-    git_commit = tex_escape(_get(metrics, "git_commit"))
     py_ver = tex_escape(_get(metrics, "environment", "python_version"))
     os_name = tex_escape(_get(metrics, "environment", "os"))
     cpu_count = tex_escape(_get(metrics, "environment", "cpu_count"))
     cost_str = tex_escape(_get(metrics, "cost"))
 
-    dev = _get(metrics, "dev_split", default={})
-    evl = _get(metrics, "eval_split", default={})
+    dev = _get(metrics, "development_checks", default={})
+    evl = _get(metrics, "team_authored_second_dev_set", default={})
+    rob_m = _get(metrics, "robustness_probes", default={})
+    scale = _get(metrics, "scale_test", default={})
 
     # Synthetic case rows from results/case-results.json
     syn_cases = case_results.get("synthetic_cases", []) if isinstance(case_results, dict) else []
@@ -149,7 +188,7 @@ def build_latex_source(repo_root: Path) -> str:
         elig = act.get("eligible_amount_eur")
         elig_str = f"{elig:.2f}" if isinstance(elig, (int, float)) else "null"
         syn_rows_tex.append(
-            f"{tex_escape(c.get('claim_id'))} & "
+            f"{tex_breakable_code(c.get('claim_id'))} & "
             f"{tex_escape(act.get('decision'))} & "
             f"{tex_escape(act.get('route'))} & "
             f"{tex_escape(act.get('fraud_score'))} ({tex_escape(act.get('fraud_band'))}) & "
@@ -166,22 +205,36 @@ def build_latex_source(repo_root: Path) -> str:
         for p in perturb_results:
             dec = p.get("decision") or {}
             pert_rows_tex.append(
-                f"{tex_escape(p.get('scenario'))} & "
-                f"{tex_escape(p.get('status'))} & "
+                f"{tex_breakable_code(p.get('scenario'))} & "
+                f"{tex_breakable_code(p.get('status'))} & "
                 f"{tex_escape(dec.get('decision', 'none'))} & "
-                f"{tex_escape(dec.get('route', 'none'))} \\\\"
+                f"{tex_breakable_code(dec.get('route', 'none'))} \\\\"
             )
     else:
         pert_rows_tex.append(r"\multicolumn{4}{l}{not measured} \\")
+
+    # Robustness group rows from results/robustness-after.json (fallback to metrics.json)
+    rob_groups = rob_after.get("counts_by_group") or _get(rob_m, "counts_by_group", default={})
+    rob_rows_tex: list[str] = []
+    if isinstance(rob_groups, dict) and rob_groups:
+        for grp, cnts in rob_groups.items():
+            rob_rows_tex.append(
+                f"{tex_breakable_code(grp)} & "
+                f"{tex_escape(cnts.get('CORRECT', 'not measured'))} & "
+                f"{tex_escape(cnts.get('SAFE_ABSTAIN', 'not measured'))} & "
+                f"{tex_escape(cnts.get('CONFIDENTLY_WRONG', 'not measured'))} \\\\"
+            )
+    else:
+        rob_rows_tex.append(r"\multicolumn{4}{l}{not measured} \\")
 
     # Requirements-to-evidence rows
     req_rows_tex: list[str] = []
     for r in req_rows:
         req_rows_tex.append(
             f"{tex_escape(r['id'])} & "
-            f"{tex_escape(r['requirement'])} & "
-            f"\\texttt{{{tex_escape(r['implementation'])}}} & "
-            f"\\texttt{{{tex_escape(r['test'])}}} & "
+            f"{tex_format_inline_code(r['requirement'])} & "
+            f"{tex_breakable_code(r['implementation'])} & "
+            f"{tex_breakable_code(r['test'])} & "
             f"{tex_escape(r['status'])} \\\\"
         )
     if not req_rows_tex:
@@ -201,7 +254,6 @@ def build_latex_source(repo_root: Path) -> str:
     dev_lat_p95 = tex_escape(_get(dev, "latency_per_claim_ms", "p95"))
 
     evl_n = tex_escape(_get(evl, "sample_size"))
-    evl_runs = tex_escape(_get(evl, "timing_runs_per_case"))
     evl_dec_acc = tex_escape(_get(evl, "decision_accuracy"))
     evl_rt_acc = tex_escape(_get(evl, "routing_accuracy"))
     evl_hr = tex_escape(_get(evl, "human_review_rate"))
@@ -212,6 +264,21 @@ def build_latex_source(repo_root: Path) -> str:
     evl_lat_mean = tex_escape(_get(evl, "latency_per_claim_ms", "mean"))
     evl_lat_med = tex_escape(_get(evl, "latency_per_claim_ms", "median"))
     evl_lat_p95 = tex_escape(_get(evl, "latency_per_claim_ms", "p95"))
+
+    rob_tot = tex_escape(rob_after.get("total_probes", _get(rob_m, "total_probes")))
+    rob_cor = tex_escape(rob_after.get("overall_counts", {}).get("CORRECT", _get(rob_m, "CORRECT")))
+    rob_abs = tex_escape(rob_after.get("overall_counts", {}).get("SAFE_ABSTAIN", _get(rob_m, "SAFE_ABSTAIN")))
+    rob_wrn = tex_escape(rob_after.get("overall_counts", {}).get("CONFIDENTLY_WRONG", _get(rob_m, "CONFIDENTLY_WRONG")))
+
+    scale_n = tex_escape(_get(scale, "sample_size"))
+    scale_ok = tex_escape(_get(scale, "completed_with_decision"))
+    scale_mean = tex_escape(_get(scale, "latency_ms", "mean"))
+    scale_med = tex_escape(_get(scale, "latency_ms", "median"))
+    scale_p95 = tex_escape(_get(scale, "latency_ms", "p95"))
+    scale_ratio = tex_escape(_get(scale, "latency_ms", "slowdown_ratio_last20_vs_first20"))
+
+    remaining_gaps = _get(rob_m, "remaining_known_gaps", default=[])
+    gaps_tex = "\n".join(f"  \\item {tex_format_inline_code(g)}" for g in remaining_gaps) if isinstance(remaining_gaps, list) and remaining_gaps else "  \\item not measured"
 
     demo_diff = case_results.get("demo_claim", {}).get("evidence_store_comparison", {}) if isinstance(case_results, dict) else {}
     demo_actual_cnt = tex_escape(demo_diff.get("actual_evidence_count", "not measured"))
@@ -226,8 +293,9 @@ def build_latex_source(repo_root: Path) -> str:
     p_contrib_2 = placeholder("Member 2 contributions")
 
     mismatch_text = (
-        "None observed across the 4 development cases or the 8 team-authored eval cases "
+        "No mismatches observed across the 4 development cases or the 8 team-authored eval cases "
         "(verified in \\texttt{reports/error\\_analysis.md} and \\texttt{results/case-results.json}). "
+        "Note: 12/12 on team-authored sets is expected and is not evidence of generalization. "
         f"On \\texttt{{CLM-DEMO-001}}, the pipeline extracts {demo_actual_cnt} granular evidence items "
         f"(vs. {demo_expected_cnt} in the starter demo reference) and assigns deterministic "
         f"zero-signal fraud score {demo_actual_fraud} (vs. {demo_expected_fraud} demo placeholder), "
@@ -248,6 +316,9 @@ def build_latex_source(repo_root: Path) -> str:
 \usepackage{{fancyhdr}}
 \usepackage{{graphicx}}
 
+\sloppy
+\emergencystretch=1.5em
+
 \pagestyle{{fancy}}
 \setlength{{\headheight}}{{14pt}}
 \fancyhf{{}}
@@ -258,7 +329,7 @@ def build_latex_source(repo_root: Path) -> str:
 \title{{\textbf{{VeriClaim — Offline Deterministic Automobile Claim Processing}}\\
 \large Technical Report — HackShield Graduate Hackathon 2026}}
 \author{{Team \textbf{{OfflineMinds}} — Branch \texttt{{BRANCH\_OfflineMinds}}}}
-\date{{December 2026 (Commit \texttt{{{git_commit[:10]}}})}}
+\date{{December 2026 (Commit \texttt{{{short_commit}}})}}
 
 \begin{{document}}
 \maketitle
@@ -274,51 +345,51 @@ def build_latex_source(repo_root: Path) -> str:
 \end{{itemize}}
 
 \section{{Project Description}}
-VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile insurance claim triage and arbitration. It ingests claim dossiers (JSON forms, plain-text or PDF repair estimates, and synthetic SVG or raster damage images), extracts structured evidence into a JSON-Schema-validated \texttt{{EvidenceStore}}, retrieves applicable policy clauses (\texttt{{C-01}}..\texttt{{C-05}}), checks cross-modal consistency, computes an uncalibrated heuristic fraud risk score, and executes a blind arbitrator that accesses only validated \texttt{{EvidenceStore}} and policy objects.
+VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile insurance claim triage and arbitration. It ingests claim dossiers (JSON forms, plain-text or PDF repair estimates, and synthetic SVG or raster damage images), retrieves applicable policy clauses (\texttt{{C-01}}..\texttt{{C-05}}), checks cross-modal consistency, computes an uncalibrated heuristic fraud risk score, assembles a JSON-Schema-validated \texttt{{EvidenceStore}}, and executes a blind arbitrator that accesses only validated \texttt{{EvidenceStore}} and policy objects.
 
 \section{{Architecture and Workflow}}
 \begin{{center}}
 \begin{{tikzpicture}}[
-  node distance=4.5mm and 6mm,
-  box/.style={{draw, rounded corners=2pt, fill=blue!5, align=center, font=\scriptsize, minimum width=2.8cm, minimum height=0.7cm}},
+  node distance=3.8mm and 6mm,
+  box/.style={{draw, rounded corners=2pt, fill=blue!5, align=center, font=\scriptsize, minimum width=4.6cm, minimum height=0.62cm}},
   blind/.style={{draw=red!70!black, dashed, thick, inner sep=4pt}},
   arr/.style={{->, >=Stealth, thick}}
 ]
-  \node[box] (load) {{1. Load \& Validate\\(\texttt{{ingestion/}})}};
-  \node[box, below=of load] (ext) {{2. Form / Doc / Image\\Extraction (\texttt{{extractors/}})}};
-  \node[box, below=of ext] (store) {{3. EvidenceStore +\\Schema Gate (\texttt{{evidence/}})}};
-  \node[box, left=1.2cm of store] (pol) {{4. Policy Retrieval\\(\texttt{{policy/}})}};
-  \node[box, below=of store] (cons) {{5. Consistency Audit\\(\texttt{{reasoning/}})}};
-  \node[box, below=of cons] (fraud) {{6. Heuristic Fraud\\Scorer (\texttt{{fraud/}})}};
-  \node[box, below=of fraud, fill=green!7] (arb) {{7. Blind Arbitrator\\(\texttt{{decision/}})}};
-  \node[box, below=of arb] (cit) {{8. Citation Validation\\(\texttt{{citation\_validator.py}})}};
-  \node[box, below=of cit] (out) {{9. JSON + Draft Letter\\(\texttt{{reporting/exporter.py}})}};
+  \node[box] (load) {{1. Load \& Validate (\texttt{{ingestion/}})}};
+  \node[box, below=of load] (ext) {{2. Form / Doc / Image Extraction (\texttt{{extractors/}} + \texttt{{normalize.py}})}};
+  \node[box, below=of ext] (pol) {{3. Policy Retrieval \& Facts (\texttt{{policy/}})}};
+  \node[box, below=of pol] (cons) {{4. Consistency Audit (\texttt{{reasoning/consistency.py}})}};
+  \node[box, below=of cons] (fraud) {{5. Heuristic Fraud Scorer (\texttt{{fraud/}})}};
+  \node[box, below=of fraud] (store) {{6. EvidenceStore + Schema Gate (\texttt{{evidence/}})}};
+  \node[box, below=of store, fill=green!7] (arb) {{7. Blind Arbitrator (\texttt{{decision/arbitrator.py}})}};
+  \node[box, below=of arb] (cit) {{8. Citation Validation (\texttt{{citation\_validator.py}})}};
+  \node[box, below=of cit] (out) {{9. JSON + Draft Letter Export (\texttt{{reporting/exporter.py}})}};
 
   \draw[arr] (load) -- (ext);
-  \draw[arr] (ext) -- (store);
+  \draw[arr] (ext) -- (pol);
   \draw[arr] (pol) -- (cons);
-  \draw[arr] (store) -- (cons);
   \draw[arr] (cons) -- (fraud);
-  \draw[arr] (fraud) -- (arb);
+  \draw[arr] (fraud) -- (store);
+  \draw[arr] (store) -- (arb);
   \draw[arr] (arb) -- (cit);
   \draw[arr] (cit) -- (out);
 
-  \node[blind, fit=(arb), label={{[font=\scriptsize, text=red!70!black]right:Arbitrator sees only validated EvidenceStore + clauses, never raw files}}] {{}};
+  \node[blind, fit=(arb), label={{[font=\scriptsize, text=red!70!black, text width=4.3cm, align=left]right:Arbitrator sees only validated EvidenceStore + clauses, never raw files}}] {{}};
 \end{{tikzpicture}}
 \end{{center}}
 
 \begin{{table}}[ht]
 \centering
 \scriptsize
-\begin{{tabular}}{{ll}}
+\begin{{tabular}}{{p{{3.6cm}}p{{11.2cm}}}}
 \toprule
 \textbf{{Module}} & \textbf{{Responsibility}} \\
 \midrule
 \texttt{{config.py}}, \texttt{{errors.py}}, \texttt{{schemas.py}} & Stdlib \texttt{{.env}} config, 8 \texttt{{ErrorState}} codes, Pydantic v2 contracts \\
 \texttt{{ingestion/}} & Dual-layout normalization, path-traversal block, SHA-256 duplicate check, content sniffing \\
-\texttt{{extractors/}} & Form/policy facts, \texttt{{.txt}} regex / \texttt{{pymupdf}} PDF, safe SVG XML \& Pillow raster validation \\
+\texttt{{extractors/}} & Form/policy facts, \texttt{{normalize.py}}, \texttt{{.txt}} regex / \texttt{{pymupdf}} PDF, safe SVG XML \& Pillow raster validation \\
 \texttt{{evidence/}} & Draft 2020-12 \texttt{{jsonschema}} + Pydantic gate, \texttt{{ev-*}} / \texttt{{C-*}} citation validator \\
-\texttt{{policy/}} & Verbatim \texttt{{C-01}}..\texttt{{C-05}} parser, coverage alias map, applicability evaluation \\
+\texttt{{policy/}} & Multi-heading \texttt{{C-01}}..\texttt{{C-05}} parser, accent-folded coverage alias map, applicability evaluation \\
 \texttt{{reasoning/}}, \texttt{{fraud/}} & Cross-modal consistency audit, coverage/deductible math, 5-signal heuristic fraud scorer \\
 \texttt{{decision/}}, \texttt{{reporting/}} & Blind \texttt{{arbitrate()}} (no \texttt{{Path}}/\texttt{{bytes}}), routing, JSON \& French draft letter export \\
 \texttt{{orchestration/}}, \texttt{{cli.py}} & Fixed-stage pipeline with \texttt{{perf\_counter}} timings, CLI exit codes 0 / 2 / 3 \\
@@ -329,25 +400,26 @@ VeriClaim is a 100\% offline, deterministic Python 3.11 prototype for automobile
 
 \section{{Datasets and Sources}}
 \begin{{itemize}}
-  \item \textbf{{Sample Claim (\texttt{{data/sample-claim/}}):}} 1 synthetic dossier (\texttt{{CLM-DEMO-001}}) with SVG illustrations and \texttt{{repair-estimate.txt}}. Provided by organizers for demonstration only.
+  \item \textbf{{Sample Claim (\texttt{{data/sample-claim/}}):}} 1 synthetic dossier (\texttt{{CLM-DEMO-001}}) with SVG illustrations and \texttt{{repair-estimate.txt}}.
   \item \textbf{{Synthetic Pack (\texttt{{data/synthetic-dataset/}}):}} {dev_n} synthetic claims (\texttt{{CLM-SYN-001}}..\texttt{{004}}), 4 policies, and 5 contract clauses (\texttt{{auto-policy-synthetic.md}}).
-  \item \textbf{{Team-Authored Eval Split (\texttt{{data/eval-split/}}):}} {evl_n} team-authored synthetic claims (\texttt{{EVAL-001}}..\texttt{{008}}) created after rule development; explicitly not an independent benchmark.
-  \item \textbf{{VehiDE:}} \textbf{{NOT used}} in this implementation (\texttt{{data/vehide/README.md}} cites Apache 2.0 on Kaggle; no images were downloaded).
+  \item \textbf{{Team-Authored Second Dev Set (\texttt{{data/eval-split/}}):}} {evl_n} team-authored synthetic claims (\texttt{{EVAL-001}}..\texttt{{008}}); not an independent benchmark.
+  \item \textbf{{Format-Variation Probes (\texttt{{data/robustness-split/}}):}} {rob_tot} team-authored synthetic probes covering label, amount, date, zone, PDF, and JSON variants.
+  \item \textbf{{VehiDE:}} \textbf{{NOT used}} (\texttt{{data/vehide/README.md}} states Apache 2.0 on Kaggle; no images downloaded).
 \end{{itemize}}
 
 \section{{Models, Algorithms and Technologies}}
 No machine-learning model was trained or fine-tuned. All logic is deterministic Python (\texttt{{pydantic}}, \texttt{{jsonschema}}, \texttt{{pymupdf}}, \texttt{{pillow}}, \texttt{{pytest}}):
 \begin{{itemize}}
-  \item \textbf{{Document extraction:}} UTF-8 labelled regexes for \texttt{{.txt}} and \texttt{{pymupdf}} text extraction for \texttt{{.pdf}} (empty/corrupt files fail explicitly).
+  \item \textbf{{Document extraction:}} UTF-8 labelled regexes (TTC-over-HT priority, non-EUR currency guard) for \texttt{{.txt}} and \texttt{{pymupdf}} text extraction for \texttt{{.pdf}}.
   \item \textbf{{Image extraction:}} \texttt{{.svg}} files are parsed with XML entity/DOCTYPE rejection and labeled \textit{{``synthetic SVG parsing (not computer vision)''}}. Raster images are validated via Pillow only and return \texttt{{observation="uncertain"}} (\texttt{{needs\_human\_review}}).
   \item \textbf{{Fraud scoring:}} 5 rule-based signals with team-assumed weights summing to 1.00 (\texttt{{heuristic\_not\_calibrated\_probability}}).
 \end{{itemize}}
 
 \section{{Modifications to the Starter Project}}
-All 25 organizer-provided starter files (except the replaced \texttt{{README.md}}, whose original text is preserved verbatim in \texttt{{docs/organizer\_README.md}}) remain untouched. Added folders/files: \texttt{{pyproject.toml}}, \texttt{{requirements.txt}}, \texttt{{src/vericlaim/}}, \texttt{{tests/}}, \texttt{{scripts/}}, \texttt{{docs/}}, \texttt{{data/eval-split/}}, \texttt{{results/}}, and \texttt{{reports/}}. Hardened \texttt{{.gitignore}} for \texttt{{.venv/}}, \texttt{{data/vehide/}}, model binaries, and LaTeX build artifacts.
+Organizer starter files remain untouched (original \texttt{{README.md}} preserved verbatim in \texttt{{docs/organizer\_README.md}}). Added \texttt{{pyproject.toml}}, \texttt{{requirements.txt}}, \texttt{{contracts/decision-output.schema.json}}, \texttt{{src/vericlaim/}}, \texttt{{tests/}}, \texttt{{scripts/}}, \texttt{{docs/}}, \texttt{{data/eval-split/}}, \texttt{{data/robustness-split/}}, \texttt{{results/}}, and \texttt{{reports/}}.
 
 \section{{Test Cases and Experimental Protocol}}
-Automated verification was executed via \texttt{{pytest -q}}: \textbf{{{tex_escape(pytest_summary)}}}. The suite covers schema validation, dual-format ingestion, document/image extraction, policy parsing, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{{test\_isolation.py}}), 8 perturbation scenarios, and prompt-injection resistance. Timing benchmarks in \texttt{{scripts/evaluate.py}} ran {dev_runs} passes per case on \texttt{{{os_name}}} (\texttt{{Python {py_ver}}}, {cpu_count} CPUs).
+Automated verification was executed via \texttt{{pytest -q}}: \textbf{{{tex_escape(pytest_summary)}}}. The suite covers schema validation (\texttt{{evidence-store.schema.json}} and \texttt{{decision-output.schema.json}}), dual-format ingestion, document/image extraction, policy heading/accent variants, consistency, fraud bounds, blind-arbitrator zero-filesystem isolation, expected-reference isolation (\texttt{{test\_isolation.py}}), 8 perturbation scenarios, prompt-injection resistance, mixed batches, and {rob_tot} format-variation robustness probes targeting zero \texttt{{CONFIDENTLY\_WRONG}} outcomes. Timing benchmarks ran {dev_runs} passes per case plus a {scale_n}-claim scale run on \texttt{{{os_name}}} (\texttt{{Python {py_ver}}}, {cpu_count} CPUs).
 
 \section{{Results and Metrics}}
 \begin{{table}}[ht]
@@ -355,7 +427,7 @@ Automated verification was executed via \texttt{{pytest -q}}: \textbf{{{tex_esca
 \scriptsize
 \begin{{tabular}}{{lcc}}
 \toprule
-\textbf{{Metric}} & \textbf{{Dev Split (4 cases, dev checks)}} & \textbf{{Eval Split (8 cases, team-authored)}} \\
+\textbf{{Metric}} & \textbf{{Development Checks (4 cases)}} & \textbf{{Team-Authored 2nd Dev Set (8 cases)}} \\
 \midrule
 Decision accuracy & {dev_dec_acc} & {evl_dec_acc} \\
 Routing accuracy & {dev_rt_acc} & {evl_rt_acc} \\
@@ -366,7 +438,22 @@ Estimate amount / quote date accuracy & not measured & {evl_amt_acc} / {evl_dt_a
 Pipeline failure rate & {tex_escape(_get(dev, "failure_rate"))} & {tex_escape(_get(evl, "failure_rate"))} \\
 \bottomrule
 \end{{tabular}}
-\caption{{Aggregated evaluation metrics from \texttt{{reports/metrics.json}}.}}
+\caption{{Development checks and team-authored second dev set metrics (\texttt{{reports/metrics.json}}).}}
+\end{{table}}
+
+\begin{{table}}[ht]
+\centering
+\scriptsize
+\begin{{tabular}}{{lccc}}
+\toprule
+\textbf{{Robustness Probe Group}} & \textbf{{CORRECT}} & \textbf{{SAFE\_ABSTAIN}} & \textbf{{CONFIDENTLY\_WRONG}} \\
+\midrule
+{chr(10).join(rob_rows_tex)}
+\midrule
+\textbf{{TOTAL ({rob_tot} probes)}} & \textbf{{{rob_cor}}} & \textbf{{{rob_abs}}} & \textbf{{{rob_wrn}}} \\
+\bottomrule
+\end{{tabular}}
+\caption{{Format-variation robustness probe results (\texttt{{results/robustness-after.json}}).}}
 \end{{table}}
 
 \begin{{table}}[ht]
@@ -398,6 +485,11 @@ Pipeline failure rate & {tex_escape(_get(dev, "failure_rate"))} & {tex_escape(_g
 \section{{Correct Predictions, Errors and False Positives}}
 {mismatch_text}
 
+\textbf{{Remaining known gaps (\texttt{{reports/metrics.json}}):}}
+\begin{{itemize}}
+{gaps_tex}
+\end{{itemize}}
+
 \section{{Fraud Performance}}
 Precision, recall, F1, and probability calibration \textbf{{cannot be measured meaningfully}} from 12 synthetic cases without adjudicated real-world fraud labels. The score is explicitly labeled \texttt{{heuristic\_not\_calibrated\_probability}}, missing documents add \texttt{{0.0}} to the score (\texttt{{CLM-SYN-002}} -> \texttt{{unknown}}), and \texttt{{fraud\_review}} never triggers automatic coverage denial (\texttt{{CLM-SYN-003}} -> \texttt{{undetermined}}).
 
@@ -406,13 +498,14 @@ The 4-case results ({dev_dec_acc} decision accuracy, {dev_hr} human-review rate)
 
 \section{{Processing Time, Cost and Limitations}}
 \begin{{itemize}}
-  \item \textbf{{Latency (\texttt{{reports/metrics.json}}):}} Dev split mean {dev_lat_mean} ms, median {dev_lat_med} ms, p95 {dev_lat_p95} ms. Eval split mean {evl_lat_mean} ms, median {evl_lat_med} ms, p95 {evl_lat_p95} ms.
+  \item \textbf{{Latency (\texttt{{reports/metrics.json}}):}} Dev checks mean {dev_lat_mean} ms, median {dev_lat_med} ms, p95 {dev_lat_p95} ms. Second dev set mean {evl_lat_mean} ms, median {evl_lat_med} ms, p95 {evl_lat_p95} ms.
+  \item \textbf{{Scale test ({scale_n} claims):}} {scale_ok}/{scale_n} completed; mean {scale_mean} ms, median {scale_med} ms, p95 {scale_p95} ms, slowdown ratio (last 20 vs. first 20) {scale_ratio}.
   \item \textbf{{Cost:}} {cost_str}; not measured as money.
-  \item \textbf{{Limitations:}} No real computer vision on raster photos (\texttt{{observation="uncertain"}}); no audio transcription; heuristic fraud weights are uncalibrated team assumptions; small synthetic sample size.
+  \item \textbf{{Limitations:}} No computer vision on raster images (\texttt{{observation="uncertain"}}); deterministic regex extractors rely on labelled lines; small team-authored synthetic samples; unmeasured monetary cost.
 \end{{itemize}}
 
-\section{{Challenges and Future Improvements}}
-Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator strictly isolated from raw files, and preventing missing documents from inflating fraud scores. Future work: integrate a calibrated vision model on VehiDE/CarDD, add audio transcription, and evaluate on an independent external dataset.
+\section{{Challenges and Future Work}}
+Key challenges were unifying two incompatible input JSON schemas, keeping the blind arbitrator isolated from raw files, preventing missing documents from inflating fraud scores, and fixing CRLF/newline regex bleed on empty estimate fields. Future work: Task F5 (optional vision observer) was not implemented—raster damage understanding, audio transcription, and independent external benchmarking remain future work.
 
 \section{{Team Contributions}}
 \begin{{itemize}}
@@ -424,7 +517,7 @@ Key challenges were unifying two incompatible input JSON schemas, keeping the bl
 \section*{{Requirements-to-Evidence Map}}
 \addcontentsline{{toc}}{{section}}{{Requirements-to-Evidence Map}}
 \scriptsize
-\begin{{longtable}}{{p{{1.3cm}}p{{4.2cm}}p{{4.2cm}}p{{3.3cm}}p{{2.2cm}}}}
+\begin{{longtable}}{{p{{1.2cm}}p{{3.8cm}}p{{4.3cm}}p{{3.5cm}}p{{2.1cm}}}}
 \toprule
 \textbf{{ID}} & \textbf{{Requirement}} & \textbf{{Implementation}} & \textbf{{Verification Test}} & \textbf{{Status}} \\
 \midrule
@@ -494,7 +587,6 @@ def main() -> int:
         for w in warnings[:20]:
             print(w)
 
-    # Clean build artifacts, keep .tex and .pdf
     for ext in (".aux", ".log", ".out", ".toc"):
         artifact = reports_dir / f"OfflineMinds_Report{ext}"
         if artifact.is_file():
